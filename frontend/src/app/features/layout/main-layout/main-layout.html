@@ -1,0 +1,148 @@
+<div class="layout-root">
+
+  <!-- ══════════════════════════════════════
+       BACKDROP (solo móvil, cuando sidebar abierto)
+  ══════════════════════════════════════ -->
+  @if (sidebarOpen() && isMobile()) {
+  <div class="sidebar-backdrop" (click)="sidebarOpen.set(false)"></div>
+  }
+
+  <!-- ══════════════════════════════════════
+       SIDEBAR
+  ══════════════════════════════════════ -->
+  <aside class="sidebar" [class.sidebar-open]="sidebarOpen()" [class.sidebar-collapsed]="!sidebarOpen() && !isMobile()">
+
+    <!-- Logo -->
+    <div class="sidebar-logo" [class.logo-collapsed]="!sidebarOpen() && !isMobile()">
+      <div class="logo-icon">
+        <span class="material-symbols-outlined" style="color:#fff;">local_laundry_service</span>
+      </div>
+      @if (sidebarOpen()) {
+      <div class="logo-text">
+        <h1 class="logo-title">LaundroManager</h1>
+        <p class="logo-role">{{ auth.userRole() }}</p>
+      </div>
+      }
+    </div>
+
+    <!-- Nav -->
+    <nav class="sidebar-nav">
+      @for (item of navItems(); track item.route) {
+      <a [routerLink]="item.route" routerLinkActive="active-nav" class="nav-item"
+        [class.nav-item-collapsed]="!sidebarOpen() && !isMobile()"
+        [title]="!sidebarOpen() && !isMobile() ? item.label : ''" (click)="isMobile() && sidebarOpen.set(false)">
+        <span class="material-symbols-outlined nav-icon">{{ item.icon }}</span>
+        @if (sidebarOpen()) {
+        <span class="nav-label">{{ item.label }}</span>
+        }
+      </a>
+      }
+
+      <!-- Separador Sistema -->
+      @if (sidebarOpen()) {
+      <div class="nav-separator-label">Sistema</div>
+      } @else if (!isMobile()) {
+      <div class="nav-separator-line"></div>
+      }
+
+      @if (auth.currentUser()?.role !== 'SUPER_ADMIN' && settingsRoute(); as route) {
+      <a [routerLink]="route" routerLinkActive="active-nav" class="nav-item"
+        [class.nav-item-collapsed]="!sidebarOpen() && !isMobile()"
+        [title]="!sidebarOpen() && !isMobile() ? 'Configuración' : ''" (click)="isMobile() && sidebarOpen.set(false)">
+        <span class="material-symbols-outlined nav-icon">settings</span>
+        @if (sidebarOpen()) {
+        <span class="nav-label">Configuración</span>
+        }
+      </a>
+      }
+      <!-- <a routerLink="/settings" routerLinkActive="active-nav" class="nav-item"
+        [class.nav-item-collapsed]="!sidebarOpen() && !isMobile()"
+        [title]="!sidebarOpen() && !isMobile() ? 'Configuración' : ''" (click)="isMobile() && sidebarOpen.set(false)">
+        <span class="material-symbols-outlined nav-icon">settings</span>
+        @if (sidebarOpen()) {
+        <span class="nav-label">Configuración</span>
+        }
+      </a> -->
+    </nav>
+
+    <!-- User -->
+    <div class="sidebar-user" [class.user-collapsed]="!sidebarOpen() && !isMobile()">
+      <div class="user-avatar-sm" style="background: var(--color-primary);">
+        {{ userInitials }}
+      </div>
+      @if (sidebarOpen()) {
+      <div class="user-info">
+        <p class="user-name-sm">{{ auth.currentUser()?.name }}</p>
+        <p class="user-email-sm">{{ auth.currentUser()?.email }}</p>
+      </div>
+      <button (click)="logout()" class="logout-btn" title="Cerrar sesión">
+        <span class="material-symbols-outlined">logout</span>
+      </button>
+      }
+    </div>
+
+  </aside>
+
+  <!-- ══════════════════════════════════════
+       CONTENIDO PRINCIPAL
+  ══════════════════════════════════════ -->
+  <div class="layout-content">
+    @if (subscriptionContext.showOverdueBanner()) {
+    <div class="subscription-banner subscription-banner-danger">
+      <span class="material-symbols-outlined">error</span>
+      Tu pago está vencido hace {{ subscriptionContext.status()?.overdueDays }} día(s). Actualiza tu pago para evitar la
+      suspensión.
+    </div>
+    } @else if (subscriptionContext.showExpiringSoonBanner()) {
+    <div class="subscription-banner subscription-banner-warning">
+      <span class="material-symbols-outlined">schedule</span>
+      Tu {{ subscriptionContext.status()?.status === 'TRIALING' ? 'prueba' : 'suscripción' }}
+      vence en {{ subscriptionContext.status()?.daysRemaining }} día(s).
+    </div>
+    }
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="topbar-menu-btn" (click)="sidebarOpen.set(!sidebarOpen())">
+          <span class="material-symbols-outlined">
+            {{ sidebarOpen() && !isMobile() ? 'menu_open' : 'menu' }}
+          </span>
+        </button>
+        <h2 class="topbar-title">{{ pageTitle }}</h2>
+      </div>
+
+      @if(auth.currentUser()?.role !== 'SUPER_ADMIN'){
+      <div class="topbar-right">
+        @if (branchContext.activeBranch(); as branch) {
+        <button class="branch-pill" (click)="changeBranch()" title="Cambiar sucursal">
+          <span class="material-symbols-outlined">storefront</span>
+          <span class="branch-pill-label">{{ branch.name }}</span>
+          <span class="material-symbols-outlined branch-pill-caret">expand_more</span>
+        </button>
+        <div class="topbar-divider"></div>
+        }
+        <button class="topbar-icon-btn" title="Notificaciones">
+          <span class="material-symbols-outlined">notifications</span>
+          <span class="notif-dot"></span>
+        </button>
+        <!-- Oculto en móvil pequeño -->
+        <button class="topbar-icon-btn topbar-icon-hide-xs" title="Mensajes">
+          <span class="material-symbols-outlined">chat_bubble</span>
+        </button>
+        <div class="topbar-divider"></div>
+        <button class="btn-new-order" routerLink="/reception/new">
+          <span class="material-symbols-outlined">add</span>
+          <span class="btn-new-label">Nueva orden</span>
+        </button>
+      </div>
+      }
+    </header>
+
+    <!-- Página -->
+    <main class="layout-main">
+      <router-outlet />
+    </main>
+
+  </div>
+</div>

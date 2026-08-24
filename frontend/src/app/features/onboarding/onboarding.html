@@ -1,0 +1,96 @@
+<div class="onboarding-root">
+  <div class="onboarding-card">
+
+    <div class="onboarding-header">
+      <h1 class="onboarding-title">¡Bienvenido, {{ userName }}! 👋</h1>
+      <p class="onboarding-subtitle">
+        Antes de empezar, configuremos los servicios y el horario de tu sucursal principal.
+      </p>
+
+      <div class="steps-indicator">
+        <div class="step-pill" [class.step-pill-active]="currentStep() === 1" [class.step-pill-done]="currentStep() > 1">
+          <span class="step-number">1</span>
+          Servicios
+        </div>
+        <div class="step-line" [class.step-line-done]="currentStep() > 1"></div>
+        <div class="step-pill" [class.step-pill-active]="currentStep() === 2">
+          <span class="step-number">2</span>
+          Horario
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         PASO 1: SERVICIOS
+    ══════════════════════════════════════ -->
+    @if (currentStep() === 1) {
+    <form [formGroup]="servicesForm" class="step-body">
+      <p class="step-desc">
+        ¿Qué servicios ofreces? Agrega al menos uno — podrás editarlos después desde Configuración.
+      </p>
+
+      <div class="services-list" formArrayName="services">
+        @for (service of services.controls; track $index; let i = $index) {
+        <div class="service-row" [formGroupName]="i">
+          <input pInputText formControlName="name" placeholder="Ej. Lavado por kilo" class="service-name-input"
+            [class.ng-invalid]="fieldHasError($any(service), 'name')" />
+          <p-inputNumber formControlName="price" mode="currency" currency="GTQ" locale="es-GT"
+            [min]="0" placeholder="Precio" styleClass="service-price-input" />
+          <button type="button" class="remove-service-btn" (click)="removeService(i)" [disabled]="services.length === 1">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+        </div>
+        }
+      </div>
+
+      <button type="button" class="add-service-btn" (click)="addService()">
+        <span class="material-symbols-outlined">add</span>
+        Agregar otro servicio
+      </button>
+
+      <div class="step-actions">
+        <span></span>
+        <p-button label="Continuar" (onClick)="goToStep2()" icon="pi pi-arrow-right" iconPos="right" />
+      </div>
+    </form>
+    }
+
+    <!-- ══════════════════════════════════════
+         PASO 2: HORARIO
+    ══════════════════════════════════════ -->
+    @if (currentStep() === 2) {
+    <form [formGroup]="scheduleForm" class="step-body">
+      <p class="step-desc">Define tus días y horas de atención.</p>
+
+      <div class="schedule-list" formArrayName="days">
+        @for (day of days.controls; track $index; let i = $index) {
+        <div class="schedule-row" [formGroupName]="i" [class.schedule-row-closed]="day.get('isClosed')?.value">
+          <span class="schedule-day-label">{{ weekdayLabels[i] }}</span>
+
+          @if (!day.get('isClosed')?.value) {
+          <div class="schedule-time-inputs">
+            <input type="time" formControlName="openTime" class="schedule-time-input" />
+            <span class="schedule-time-sep">a</span>
+            <input type="time" formControlName="closeTime" class="schedule-time-input" />
+          </div>
+          } @else {
+          <span class="schedule-closed-label">Cerrado</span>
+          }
+
+          <label class="closed-toggle">
+            <input type="checkbox" formControlName="isClosed" />
+            <span>Cerrado</span>
+          </label>
+        </div>
+        }
+      </div>
+
+      <div class="step-actions">
+        <p-button label="Atrás" severity="secondary" [text]="true" (onClick)="backToStep1()" icon="pi pi-arrow-left" [disabled]="isSubmitting()" />
+        <p-button label="Finalizar configuración" (onClick)="finish()" [loading]="isSubmitting()" icon="pi pi-check" iconPos="right" />
+      </div>
+    </form>
+    }
+
+  </div>
+</div>

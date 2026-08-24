@@ -1,0 +1,591 @@
+<div class="p-8 max-w-7xl mx-auto">
+
+  <!-- Header -->
+  <div class="mb-8">
+    <nav class="flex gap-2 text-xs mb-2" style="color: var(--color-text-muted);">
+      <span>Recepción</span>
+      <span>/</span>
+      <span style="color: var(--color-text);" class="font-medium">Nueva orden</span>
+    </nav>
+    <h1 class="text-2xl font-bold">Nueva Orden</h1>
+    <p class="text-sm mt-1" style="color: var(--color-text-muted);">
+      Registra los servicios y datos del cliente.
+    </p>
+  </div>
+
+  <div class="grid grid-cols-12 gap-6">
+
+    <!-- Columna izquierda -->
+    <div class="col-span-8 space-y-6">
+
+      <!-- ── Búsqueda de cliente ── -->
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
+          <span class="material-symbols-outlined text-lg" style="color: var(--color-primary);">person_search</span>
+          Cliente
+        </h3>
+
+        @if (selectedCustomer()) {
+        <div class="flex items-center justify-between p-4 rounded-xl border-2"
+          style="border-color: var(--color-primary); background: rgb(17 212 196 / 0.03);">
+          <div class="flex items-center gap-4">
+            <div
+              class="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
+              style="background: var(--color-primary);">
+              {{ selectedCustomer()!.name.charAt(0) }}
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <p class="font-semibold text-sm">{{ selectedCustomer()!.name }}</p>
+                @if (selectedCustomer()!.isVip) {
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-600">★ VIP</span>
+                }
+                @if (selectedCustomer()!.globalDiscount > 0) {
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full"
+                  style="background: rgb(17 212 196 / 0.1); color: var(--color-primary);">
+                  {{ selectedCustomer()!.globalDiscount }}% descuento
+                </span>
+                }
+              </div>
+              <p class="text-xs mt-0.5" style="color: var(--color-text-muted);">
+                {{ selectedCustomer()!.phone }} · {{ selectedCustomer()!.email }}
+              </p>
+              @if (selectedCustomer()!.serviceDiscounts.length > 0) {
+              <p class="text-xs mt-1 text-amber-600 font-medium">
+                <i class="pi pi-star-fill text-xs"></i>
+                Tiene descuentos especiales en algunos servicios
+              </p>
+              }
+            </div>
+          </div>
+          <button type="button" (click)="clearCustomer()"
+            class="text-slate-400 hover:text-red-500 transition-colors bg-transparent border-none cursor-pointer p-1">
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+        } @else {
+        <div class="relative">
+          <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2" style="color: var(--color-text-muted);"></i>
+          <input type="text" [ngModel]="searchTerm()" (ngModelChange)="onSearch($event)"
+            placeholder="Buscar cliente por nombre o teléfono..." class="search-input w-full" />
+          @if (showResults() && searchResults().length > 0) {
+          <div
+            class="absolute top-full left-0 right-0 mt-1 bg-white rounded-xl border border-slate-200 shadow-lg z-20 overflow-hidden">
+            @for (customer of searchResults(); track customer.id) {
+            <button type="button" (click)="selectCustomer(customer)"
+              class="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer text-left border-b border-slate-50 last:border-0">
+              <div
+                class="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0"
+                style="background: var(--color-primary);">
+                {{ customer.name.charAt(0) }}
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-semibold">{{ customer.name }}</span>
+                  @if (customer.isVip) {
+                  <span class="text-xs font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-600">VIP</span>
+                  }
+                </div>
+                <span class="text-xs" style="color: var(--color-text-muted);">{{ customer.phone }}</span>
+              </div>
+              @if (customer.globalDiscount > 0) {
+              <span class="text-xs font-bold" style="color: var(--color-primary);">{{ customer.globalDiscount }}%
+                desc.</span>
+              }
+            </button>
+            }
+          </div>
+          }
+          @if (showResults() && searchResults().length === 0) {
+          <div
+            class="absolute top-full left-0 right-0 mt-1 bg-white rounded-xl border border-slate-200 shadow-lg z-20 p-4 text-center">
+            <p class="text-sm" style="color: var(--color-text-muted);">No se encontró el cliente</p>
+            <button type="button" class="text-xs font-semibold mt-1 border-none bg-transparent cursor-pointer"
+              style="color: var(--color-primary);" (click)="openQuickCustomerModal()">+ Registrar nuevo cliente</button>
+
+            <app-quick-customer-modal [visible]="showQuickCustomerModal()" [prefillPhone]="searchTerm()"
+              (closed)="showQuickCustomerModal.set(false)" (customerCreated)="onQuickCustomerCreated($event)"></app-quick-customer-modal>
+
+          </div>
+          }
+        </div>
+        }
+      </section>
+
+      <!-- ── Artículos ── -->
+      <section class=" bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+              <div class="flex items-center justify-between mb-5">
+                <h3 class="text-sm font-semibold flex items-center gap-2">
+                  <span class="material-symbols-outlined text-lg" style="color: var(--color-primary);">checkroom</span>
+                  Artículos y Servicios
+                </h3>
+                <button type="button" (click)="addItem()"
+                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white rounded-lg border-none cursor-pointer hover:opacity-90"
+                  style="background: var(--color-primary);">
+                  <i class="pi pi-plus text-xs"></i>
+                  Agregar artículo
+                </button>
+              </div>
+
+              @if (items().length === 0) {
+              <div class="text-center py-10 border-2 border-dashed border-slate-200 rounded-xl">
+                <i class="pi pi-shopping-cart text-4xl text-slate-300 block mb-2"></i>
+                <p class="text-sm" style="color: var(--color-text-muted);">Agrega los servicios solicitados por el
+                  cliente</p>
+                <button type="button" (click)="addItem()"
+                  class="mt-3 text-sm font-semibold border-none bg-transparent cursor-pointer hover:opacity-70"
+                  style="color: var(--color-primary);">+ Agregar primer artículo</button>
+              </div>
+              }
+
+              <div class="space-y-3">
+                @for (item of items(); track item.id) {
+                <div class="p-4 rounded-xl border border-slate-100 bg-slate-50 space-y-3">
+                  <div class="grid items-end gap-3" style="grid-template-columns: 3fr 1.5fr 1fr 1fr 1.5fr auto;">
+
+                    <!-- Servicio -->
+                    <div class="space-y-1">
+                      <label class="field-label">Servicio</label>
+                      <p-select [ngModel]="item.serviceId" (ngModelChange)="onServiceChange(item.id, $event)"
+                        [options]="serviceOptions" optionLabel="label" optionValue="value" styleClass="w-full" />
+                    </div>
+
+                    <!-- Precio unitario -->
+                    <div class="space-y-1">
+                      <label class="field-label">Precio unitario</label>
+                      <div class="field-display">Q{{ item.pricePerUnit.toFixed(2) }}</div>
+                    </div>
+
+                    <!-- Cantidad -->
+                    <div class="space-y-1">
+                      <label class="field-label">Cantidad</label>
+                      <input type="number" [ngModel]="item.quantity" (ngModelChange)="onQuantityChange(item.id, $event)"
+                        min="1" class="field-input w-full text-center" />
+                    </div>
+
+                    <!-- Descuento ítem -->
+                    <div class="space-y-1">
+                      <label class="field-label">Desc. %</label>
+                      <input type="number" [ngModel]="item.discountPercent"
+                        (ngModelChange)="onItemDiscountChange(item.id, $event)" min="0" max="100"
+                        class="field-input w-full text-center" [class.has-discount]="item.discountPercent > 0" />
+                    </div>
+
+                    <!-- Subtotal -->
+                    <div class="space-y-1">
+                      <label class="field-label">Subtotal</label>
+                      <div class="field-display font-bold whitespace-nowrap overflow-hidden text-ellipsis"
+                        style="color: var(--color-primary);">
+                        Q{{ item.subtotal.toFixed(2) }}
+                      </div>
+                    </div>
+
+                    <!-- Eliminar -->
+                    <div class="flex justify-end pb-0.5">
+                      <button type="button" (click)="removeItem(item.id)"
+                        class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 hover:border-red-300 hover:text-red-500 transition-colors cursor-pointer">
+                        <i class="pi pi-trash text-sm"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  @if (item.discountPercent > 0) {
+                  <div class="flex items-center gap-2 text-xs">
+                    <i class="pi pi-tag text-amber-500"></i>
+                    <span style="color: var(--color-text-muted);">
+                      Precio sin descuento: <span class="line-through">Q{{ (item.quantity *
+                        item.pricePerUnit).toFixed(2)
+                        }}</span>
+                      · Ahorro: <span class="font-semibold text-green-600">Q{{ (item.quantity * item.pricePerUnit -
+                        item.subtotal).toFixed(2) }}</span>
+                    </span>
+                  </div>
+                  }
+
+                  <input type="text" [(ngModel)]="item.notes"
+                    placeholder="Notas del artículo (ej. mancha en cuello, cuidado especial...)"
+                    class="field-input w-full text-xs" />
+                </div>
+                }
+              </div>
+      </section>
+
+      <!-- ── Sección Recolección (aparece cuando se detecta el servicio) ── -->
+      @if (hasPickup()) {
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+
+        <h3 class="text-sm font-semibold mb-5 flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg flex items-center justify-center text-white" style="background: #6366f1;">
+            <span class="material-symbols-outlined" style="font-size: 16px;">local_shipping</span>
+          </span>
+          <span style="color: #4f46e5;">Datos de Recolección</span>
+          <span class="text-xs font-normal px-2 py-0.5 rounded-full ml-1"
+            style="background: rgb(99 102 241 / 0.1); color: #6366f1;">
+            Servicio incluido en la orden
+          </span>
+        </h3>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="col-span-2 space-y-1">
+            <label class="field-label">Dirección de recolección <span class="text-red-400">*</span></label>
+            <input type="text" [ngModel]="pickupData().address" (ngModelChange)="updatePickup({ address: $event })"
+              placeholder="Calle, número, colonia, ciudad..." class="field-input w-full" />
+          </div>
+
+          <div class="col-span-2 space-y-1">
+            <label class="field-label">Referencia / punto de encuentro</label>
+            <input type="text" [ngModel]="pickupData().reference" (ngModelChange)="updatePickup({ reference: $event })"
+              placeholder="Ej. Frente al parque, portón azul, edificio verde..." class="field-input w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <label class="field-label">Fecha de recolección <span class="text-red-400">*</span></label>
+            <p-datepicker [ngModel]="pickupData().scheduledDate" (ngModelChange)="onPickupDateChange($event)"
+              [minDate]="minDate" dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w-full"
+              inputStyleClass="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <label class="field-label">Hora aproximada <span class="text-red-400">*</span></label>
+            <p-select [ngModel]="pickupData().scheduledTime" (ngModelChange)="updatePickup({ scheduledTime: $event })"
+              [options]="timeOptions" optionLabel="label" optionValue="value" placeholder="Seleccionar hora"
+              styleClass="w-full" />
+          </div>
+
+          <div class="col-span-2 space-y-1">
+            <label class="field-label">Notas para el motorista</label>
+            <textarea [ngModel]="pickupData().notes" (ngModelChange)="updatePickup({ notes: $event })" rows="2"
+              placeholder="Instrucciones especiales para llegar, acceso al edificio, etc."
+              class="field-input w-full resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Toggle "misma dirección de entrega" — solo visible si también hay entrega -->
+        @if (hasDelivery()) {
+        <div class="mt-5 pt-4 border-t border-indigo-100">
+          <label class="flex items-center gap-3 cursor-pointer select-none group w-fit">
+            <div class="relative">
+              <input type="checkbox" [ngModel]="sameAsPickup()" (ngModelChange)="toggleSameAsPickup($event)"
+                class="sr-only peer" />
+              <!-- Track -->
+              <div class="w-10 h-6 rounded-full transition-colors duration-200 peer-checked:bg-indigo-500"
+                style="background: #e2e8f0;"></div>
+              <!-- Thumb -->
+              <div
+                class="absolute top-1 left-1 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 peer-checked:translate-x-4">
+              </div>
+            </div>
+            <div>
+              <p class="text-sm font-semibold leading-none" style="color: #4f46e5;">
+                Misma dirección para la entrega
+              </p>
+              <p class="text-xs mt-0.5" style="color: var(--color-text-muted);">
+                Se autocompletará el formulario de entrega con estos datos
+              </p>
+            </div>
+          </label>
+        </div>
+        }
+
+        <p class="text-xs mt-4 flex items-center gap-1.5" style="color: #6366f1;">
+          <span class="material-symbols-outlined" style="font-size: 14px;">info</span>
+          Podrá asignar el motorista una vez confirmada la orden.
+        </p>
+      </section>
+      }
+
+      <!-- ── Sección Entrega a domicilio (aparece cuando se detecta el servicio) ── -->
+
+      @if (hasDelivery()) {
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+
+        <h3 class="text-sm font-semibold mb-5 flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg flex items-center justify-center text-white" style="background: #f59e0b;">
+            <span class="material-symbols-outlined" style="font-size: 16px;">home</span>
+          </span>
+          <span style="color: #d97706;">Datos de Entrega a Domicilio</span>
+          <span class="text-xs font-normal px-2 py-0.5 rounded-full ml-1"
+            style="background: rgb(245 158 11 / 0.1); color: #f59e0b;">
+            Servicio incluido en la orden
+          </span>
+
+          <!-- Badge cuando el sync está activo -->
+          @if (sameAsPickup()) {
+          <span class="ml-auto text-xs flex items-center gap-1 px-2 py-0.5 rounded-full font-medium"
+            style="background: rgb(99 102 241 / 0.1); color: #6366f1;">
+            <span class="material-symbols-outlined" style="font-size: 12px;">link</span>
+            Sincronizado con recolección
+          </span>
+          }
+        </h3>
+
+        <div class="grid grid-cols-2 gap-4">
+          <!-- Dirección — bloqueada visualmente cuando sync activo -->
+          <div class="col-span-2 space-y-1">
+            <div class="flex items-center justify-between">
+              <label class="field-label">Dirección de entrega <span class="text-red-400">*</span></label>
+              @if (sameAsPickup()) {
+              <span class="text-xs flex items-center gap-1" style="color: #6366f1;">
+                <span class="material-symbols-outlined" style="font-size: 12px;">lock</span>
+                Desde recolección · <button type="button" (click)="sameAsPickup.set(false)"
+                  class="underline border-none bg-transparent cursor-pointer p-0 text-xs"
+                  style="color: #6366f1;">editar</button>
+              </span>
+              }
+            </div>
+            <input type="text" [ngModel]="deliveryData().address" (ngModelChange)="updateDelivery({ address: $event })"
+              placeholder="Calle, número, colonia, ciudad..." class="field-input w-full transition-all"
+              [class.opacity-60]="sameAsPickup()" [attr.readonly]="sameAsPickup() ? true : null" />
+          </div>
+
+          <!-- Referencia — bloqueada cuando sync activo -->
+          <div class="col-span-2 space-y-1">
+            <div class="flex items-center justify-between">
+              <label class="field-label">Referencia del lugar</label>
+              @if (sameAsPickup()) {
+              <span class="text-xs" style="color: #6366f1;">Desde recolección</span>
+              }
+            </div>
+            <input type="text" [ngModel]="deliveryData().reference"
+              (ngModelChange)="updateDelivery({ reference: $event })"
+              placeholder="Ej. Casa de dos pisos, portón negro..." class="field-input w-full transition-all"
+              [class.opacity-60]="sameAsPickup()" [attr.readonly]="sameAsPickup() ? true : null" />
+          </div>
+
+          <div class="col-span-2 space-y-1">
+            <label class="field-label">Instrucciones de entrega</label>
+            <textarea [ngModel]="deliveryData().notes" (ngModelChange)="updateDelivery({ notes: $event })" rows="2"
+              placeholder="Horario preferido, instrucciones de acceso, persona autorizada..."
+              class="field-input w-full resize-none"></textarea>
+          </div>
+        </div>
+
+        <p class="text-xs mt-4 flex items-center gap-1.5" style="color: #d97706;">
+          <span class="material-symbols-outlined" style="font-size: 14px;">info</span>
+          El motorista será asignado automáticamente cuando la orden llegue a estado Empaquetado.
+        </p>
+      </section>
+      }
+
+      <!-- ── Fecha estimada y Prioridad ── -->
+      <section class="grid grid-cols-2 gap-5">
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+          <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
+            <i class="pi pi-calendar" style="color: var(--color-primary);"></i>
+            Fecha estimada de entrega
+          </h3>
+          <p-datepicker [ngModel]="estimatedDateObj()" (ngModelChange)="onDateChange($event)" [minDate]="minDate"
+            dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w-full" inputStyleClass="w-full" />
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+          <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
+            <i class="pi pi-flag" style="color: var(--color-primary);"></i>
+            Prioridad
+          </h3>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" (click)="priority.set('normal'); priorityCharge.set(0)" class="priority-btn"
+              [class.priority-active]="priority() === 'normal'" [class.priority-inactive]="priority() !== 'normal'">
+              <i class="pi pi-check-circle text-2xl mb-1"></i>
+              <span class="text-xs font-bold uppercase tracking-wide">Normal</span>
+            </button>
+            <button type="button" (click)="priority.set('high')" class="priority-btn"
+              [class.priority-active]="priority() === 'high'" [class.priority-inactive]="priority() !== 'high'"
+              [class.priority-high]="priority() === 'high'">
+              <i class="pi pi-bolt text-2xl mb-1"></i>
+              <span class="text-xs font-bold uppercase tracking-wide">Alta</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Notas generales ── -->
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-sm font-semibold mb-3 flex items-center gap-2">
+          <i class="pi pi-pencil" style="color: var(--color-primary);"></i>
+          Notas generales de la orden
+        </h3>
+        <textarea [ngModel]="orderNotes()" (ngModelChange)="orderNotes.set($event)" rows="3"
+          placeholder="Instrucciones especiales, observaciones para el personal..."
+          class="field-input w-full resize-none"></textarea>
+      </section>
+
+    </div>
+
+    <!-- ── Columna derecha: Resumen ── -->
+    <div class="col-span-4">
+      <div class="sticky top-6 space-y-4">
+
+        <!-- Resumen de orden -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100" style="background: rgb(17 212 196 / 0.05);">
+            <h3 class="font-bold text-base">Resumen de Orden</h3>
+            <p class="text-xs mt-0.5" style="color: var(--color-text-muted);">#ORD-{{ today }}</p>
+          </div>
+
+          <div class="p-5 space-y-4">
+            @if (items().length > 0) {
+            <div class="space-y-2">
+              @for (item of items(); track item.id) {
+              <div class="flex justify-between text-sm">
+                <span style="color: var(--color-text-muted);">
+                  {{ item.serviceName }} × {{ item.quantity }}
+                  @if (item.discountPercent > 0) {
+                  <span class="text-xs text-green-600 font-semibold">(-{{ item.discountPercent }}%)</span>
+                  }
+                </span>
+                <span class="font-medium">Q{{ item.subtotal.toFixed(2) }}</span>
+              </div>
+              }
+            </div>
+
+            <!-- Indicadores de recolección/entrega en resumen -->
+            @if (hasPickup() || hasDelivery()) {
+            <div class="flex flex-wrap gap-2 pt-1">
+              @if (hasPickup()) {
+              <span class="text-xs flex items-center gap-1 px-2 py-1 rounded-full font-medium"
+                style="background: rgb(99 102 241 / 0.1); color: #6366f1;">
+                <span class="material-symbols-outlined" style="font-size: 12px;">local_shipping</span>
+                Recolección incluida
+              </span>
+              }
+              @if (hasDelivery()) {
+              <span class="text-xs flex items-center gap-1 px-2 py-1 rounded-full font-medium"
+                style="background: rgb(245 158 11 / 0.1); color: #d97706;">
+                <span class="material-symbols-outlined" style="font-size: 12px;">home</span>
+                Entrega a domicilio
+              </span>
+              }
+            </div>
+            }
+
+            <div class="border-t border-slate-100 pt-3 space-y-2">
+              <div class="flex justify-between text-sm">
+                <span style="color: var(--color-text-muted);">Subtotal</span>
+                <span>Q{{ subtotal().toFixed(2) }}</span>
+              </div>
+
+              @if (clientDiscountAmount() > 0) {
+              <div class="flex justify-between text-sm text-green-600">
+                <span class="flex items-center gap-1">
+                  <i class="pi pi-heart-fill text-xs"></i>
+                  Descuento cliente
+                </span>
+                <span class="font-semibold">-Q{{ clientDiscountAmount().toFixed(2) }}</span>
+              </div>
+              }
+
+              <div class="flex items-center justify-between text-sm">
+                <span style="color: var(--color-text-muted);">Desc. adicional</span>
+                <div class="flex items-center gap-1">
+                  <input type="number" [ngModel]="orderDiscount()" (ngModelChange)="orderDiscount.set($event)" min="0"
+                    max="100" placeholder="0"
+                    class="w-14 text-center text-xs border border-slate-200 rounded-lg px-2 py-1 outline-none"
+                    style="font-family: var(--font-family);" />
+                  <span class="text-xs" style="color: var(--color-text-muted);">%</span>
+                </div>
+              </div>
+
+              @if (orderDiscountAmount() > 0) {
+              <div class="flex justify-between text-sm text-green-600">
+                <span>Descuento orden</span>
+                <span class="font-semibold">-Q{{ orderDiscountAmount().toFixed(2) }}</span>
+              </div>
+              }
+
+              <div class="flex justify-between text-sm">
+                <span style="color: var(--color-text-muted);">IVA (12%)</span>
+                <span>Q{{ tax().toFixed(2) }}</span>
+              </div>
+
+              @if (priorityCharge() > 0) {
+              <div class="flex justify-between text-sm text-amber-600">
+                <span class="flex items-center gap-1">
+                  <i class="pi pi-bolt text-xs"></i>
+                  Cargo prioridad alta
+                </span>
+                <span class="font-semibold">+Q{{ priorityCharge().toFixed(2) }}</span>
+              </div>
+              }
+
+              <div class="flex justify-between items-baseline pt-3 border-t border-slate-200">
+                <span class="font-bold text-sm uppercase tracking-wide">Total</span>
+                <span class="text-2xl font-extrabold" style="color: var(--color-primary);">
+                  Q{{ total().toFixed(2) }}
+                </span>
+              </div>
+
+              @if (subtotalWithoutDiscount() > subtotal()) {
+              <div class="p-3 rounded-lg bg-green-50 border border-green-100 text-xs text-green-700">
+                <span class="font-semibold">Ahorro total del cliente:</span>
+                Q{{ (subtotalWithoutDiscount() - subtotal()).toFixed(2) }}
+                vs precio general Q{{ (subtotalWithoutDiscount() * 1.12).toFixed(2) }}
+              </div>
+              }
+            </div>
+            } @else {
+            <div class="text-center py-6">
+              <i class="pi pi-receipt text-3xl text-slate-200 block mb-2"></i>
+              <p class="text-xs" style="color: var(--color-text-muted);">Agrega artículos para ver el resumen</p>
+            </div>
+            }
+          </div>
+        </div>
+
+        <!-- Pago en efectivo -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+          <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
+            <i class="pi pi-wallet" style="color: var(--color-primary);"></i>
+            Pago en Efectivo
+          </h3>
+          <div class="space-y-3">
+            @if (priority() === 'high') {
+            <div>
+              <label class="field-label">Cargo prioridad alta</label>
+              <div class="relative mt-1">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold"
+                  style="color: var(--color-text-muted); z-index:1;">Q</span>
+                <input type="number" [ngModel]="priorityCharge()" (ngModelChange)="priorityCharge.set($event)" min="0"
+                  placeholder="0.00" class="field-input w-full font-bold text-amber-700" />
+              </div>
+              @if (priorityCharge() > 0) {
+              <p class="text-xs text-amber-600 mt-2 font-medium">
+                Se sumará Q{{ priorityCharge().toFixed(2) }} al total de la orden
+              </p>
+              }
+            </div>
+            }
+            <div>
+              <label class="field-label">Efectivo recibido</label>
+              <div class="relative mt-1">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold"
+                  style="color: var(--color-text-muted); z-index:1;">Q</span>
+                <input type="number" [ngModel]="cashReceived()" (ngModelChange)="cashReceived.set($event)" min="0"
+                  placeholder="0.00" class="field-input w-full text-lg font-bold" />
+              </div>
+            </div>
+            <div>
+              <label class="field-label">Vuelto</label>
+              <div class="mt-1 h-12 flex items-center px-4 rounded-xl font-bold text-xl"
+                [class.change-positive]="change() > 0" [class.change-zero]="change() === 0"
+                style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                Q{{ change().toFixed(2) }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón completar -->
+        <button type="button" (click)="completeOrder()" [disabled]="items().length === 0"
+          class="complete-btn w-full py-4 rounded-xl font-bold text-sm uppercase tracking-widest text-white border-none cursor-pointer flex items-center justify-center gap-2 transition-all"
+          [class.complete-btn-disabled]="items().length === 0">
+          <i class="pi pi-check-circle"></i>
+          Completar Orden
+        </button>
+
+      </div>
+    </div>
+
+  </div>
+</div>

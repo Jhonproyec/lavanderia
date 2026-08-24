@@ -1,0 +1,90 @@
+<div class="admin-root">
+
+  <div class="admin-header">
+    <h2 class="admin-title">Suscripciones</h2>
+    <p class="admin-subtitle">Gestiona el estado de pago de todas las empresas</p>
+  </div>
+
+  @if (isLoading()) {
+  <div class="loading-state">
+    <span class="material-symbols-outlined spin">progress_activity</span>
+    <p>Cargando empresas...</p>
+  </div>
+  } @else {
+  <div class="companies-table">
+    <div class="companies-table-head">
+      <span>Empresa</span>
+      <span>Plan</span>
+      <span>Estado</span>
+      <span>Vence</span>
+      <span></span>
+    </div>
+
+    @for (company of companies(); track company.companyUuid) {
+    <div class="company-row">
+      <span class="company-name">{{ company.companyName }}</span>
+      <span class="company-plan">{{ company.planName }}</span>
+      <span class="status-badge" [ngClass]="statusClass(company.status)">
+        {{ statusLabel(company.status) }}
+      </span>
+      <span class="company-period">
+        {{ company.isLifetime ? 'Sin expiración' : (company.currentPeriodEnd || '—') }}
+      </span>
+
+      <div class="row-actions">
+        <button class="action-btn action-btn-primary" (click)="openMarkPaidDialog(company)" title="Marcar como pagado">
+          <span class="material-symbols-outlined">payments</span>
+        </button>
+
+        @if (company.status === 'SUSPENDED' || company.status === 'OVERDUE') {
+        <button class="action-btn action-btn-success" (click)="reactivate(company)" title="Reactivar">
+          <span class="material-symbols-outlined">play_circle</span>
+        </button>
+        } @else {
+        <button class="action-btn action-btn-danger" (click)="suspend(company)" title="Suspender">
+          <span class="material-symbols-outlined">pause_circle</span>
+        </button>
+        }
+
+        @if (!company.isLifetime) {
+        <button class="action-btn action-btn-secondary" (click)="setLifetime(company)" title="Dar licencia sin expiración">
+          <span class="material-symbols-outlined">all_inclusive</span>
+        </button>
+        }
+      </div>
+    </div>
+    }
+  </div>
+  }
+
+</div>
+
+<p-confirmDialog />
+
+
+<!-- Modal: marcar como pagado -->
+<p-dialog
+  header="Registrar pago"
+  [(visible)]="showMarkPaidDialog"
+  [modal]="true"
+  [style]="{ width: '380px' }"
+  [draggable]="false"
+>
+  @if (selectedCompany(); as company) {
+  <p class="dialog-desc">{{ company.companyName }}</p>
+
+  <div class="field-wrap">
+    <label class="field-label">¿Cuántos meses pagó?</label>
+    <p-inputNumber [(ngModel)]="monthsToAdd" [min]="1" [max]="60" [showButtons]="true" styleClass="w-full" />
+  </div>
+
+  <p class="dialog-hint">
+    Si aún no vencía, el pago se suma a partir de su fecha actual de vencimiento (no se pierde tiempo pagado por adelantado).
+  </p>
+
+  <div class="dialog-actions">
+    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="showMarkPaidDialog.set(false)" [disabled]="isProcessing()" />
+    <p-button label="Confirmar pago" (onClick)="confirmMarkPaid()" [loading]="isProcessing()" />
+  </div>
+  }
+</p-dialog>

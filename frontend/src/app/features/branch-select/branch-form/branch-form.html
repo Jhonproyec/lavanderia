@@ -1,0 +1,56 @@
+<form [formGroup]="form" class="branch-form" (ngSubmit)="submit()">
+
+  <div class="field-wrap">
+    <label class="field-label" for="branchName">Nombre de la sucursal *</label>
+    <input
+      pInputText
+      id="branchName"
+      formControlName="branchName"
+      class="w-full"
+      placeholder="Ej. Sucursal Principal, Zona 1..."
+      [class.ng-invalid]="fieldHasError('branchName')"
+    />
+    @if (fieldHasError('branchName')) {
+    <span class="field-error">Ingresa el nombre de la sucursal</span>
+    }
+  </div>
+
+  <div class="field-row">
+    <div class="field-wrap">
+      <label class="field-label" for="branchEmail">Correo</label>
+      <input pInputText id="branchEmail" formControlName="branchEmail" class="w-full"
+        [class.ng-invalid]="fieldHasError('branchEmail')" />
+      @if (fieldHasError('branchEmail')) {
+      <span class="field-error">Correo inválido</span>
+      }
+    </div>
+    <div class="field-wrap">
+      <label class="field-label" for="branchPhone">Teléfono</label>
+      <input pInputText id="branchPhone" formControlName="branchPhone" class="w-full" />
+    </div>
+  </div>
+
+  <div class="field-wrap">
+    <label class="field-label" for="branchAddress">Dirección</label>
+    <input pInputText id="branchAddress" formControlName="branchAddress" class="w-full" />
+  </div>
+
+  <div class="field-row">
+    <div class="field-wrap">
+      <label class="field-label" for="branchCity">Ciudad</label>
+      <input pInputText id="branchCity" formControlName="branchCity" class="w-full" />
+    </div>
+    <div class="field-wrap">
+      <label class="field-label" for="branchZipCode">Código postal</label>
+      <input pInputText id="branchZipCode" formControlName="branchZipCode" class="w-full" />
+    </div>
+  </div>
+
+  <div class="branch-form-actions">
+    @if (showCancel) {
+    <p-button label="Cancelar" severity="secondary" [text]="true" type="button" (onClick)="cancel.emit()" [disabled]="loading" />
+    }
+    <p-button [label]="submitLabel" type="submit" [loading]="loading" />
+  </div>
+
+</form>

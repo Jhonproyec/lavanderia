@@ -1,0 +1,103 @@
+<div class="branch-select-root">
+
+  <!-- Panel decorativo lateral (solo visible en pantallas grandes) -->
+  <div class="branch-select-hero">
+    <div class="hero-content">
+      <div class="hero-icon">
+        <span class="material-symbols-outlined">local_laundry_service</span>
+      </div>
+      <h1 class="hero-title">CleanFlow</h1>
+      <p class="hero-subtitle">Gestiona todas tus sucursales desde un solo lugar</p>
+
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <span class="material-symbols-outlined">storefront</span>
+          <div>
+            <p class="hero-stat-value">{{ branches().length }}</p>
+            <p class="hero-stat-label">Sucursal{{ branches().length === 1 ? '' : 'es' }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel principal -->
+  <div class="branch-select-main">
+    <div class="branch-select-card">
+
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Hola, {{ userName() }}</h2>
+          <p class="card-subtitle">¿A qué sucursal quieres entrar?</p>
+        </div>
+        <button class="add-branch-btn" (click)="openCreateDialog()" title="Agregar sucursal">
+          <span class="material-symbols-outlined">add</span>
+        </button>
+      </div>
+
+      @if (isLoading()) {
+      <div class="loading-state">
+        <span class="material-symbols-outlined spin">progress_activity</span>
+        <p>Cargando tus sucursales...</p>
+      </div>
+      } @else if (branches().length === 0) {
+      <div class="empty-state">
+        <span class="material-symbols-outlined empty-icon">storefront</span>
+        <p>Aún no tienes sucursales registradas</p>
+        <button class="empty-cta" (click)="openCreateDialog()">
+          <span class="material-symbols-outlined">add</span>
+          Crear tu primera sucursal
+        </button>
+      </div>
+      } @else {
+      <div class="branch-list">
+        @for (branch of branches(); track branch.uuid) {
+        <button class="branch-card" (click)="selectBranch(branch)">
+          <div class="branch-icon">
+            <span class="material-symbols-outlined">storefront</span>
+          </div>
+          <div class="branch-info">
+            <div class="branch-name-row">
+              <p class="branch-name">{{ branch.name }}</p>
+              @if (branch.isMain) {
+              <span class="branch-badge">Principal</span>
+              }
+            </div>
+            @if (branch.address || branch.city) {
+            <p class="branch-address">
+              {{ branch.address }}{{ branch.address && branch.city ? ', ' : '' }}{{ branch.city }}
+            </p>
+            }
+          </div>
+          <span class="material-symbols-outlined branch-arrow">chevron_right</span>
+        </button>
+        }
+      </div>
+      }
+
+      <button class="logout-link" (click)="logout()">
+        <span class="material-symbols-outlined">logout</span>
+        Cerrar sesión
+      </button>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal de crear sucursal -->
+<p-dialog
+  header="Nueva sucursal"
+  [(visible)]="showCreateDialog"
+  [modal]="true"
+  [style]="{ width: '420px' }"
+  [draggable]="false"
+>
+  <app-branch-form
+    submitLabel="Crear sucursal"
+    [loading]="isCreating()"
+    [showCancel]="true"
+    (formSubmit)="onCreateBranch($event)"
+    (cancel)="closeCreateDialog()"
+  />
+</p-dialog>

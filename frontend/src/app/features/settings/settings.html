@@ -1,0 +1,384 @@
+<div class="settings-root">
+
+  <div class="settings-header">
+    <h2 class="settings-title">Configuración de sucursal</h2>
+    <p class="settings-subtitle">Ajusta cómo funciona esta sucursal dentro del sistema</p>
+  </div>
+
+  @if (isLoading()) {
+  <div class="loading-state">
+    <span class="material-symbols-outlined spin">progress_activity</span>
+    <p>Cargando configuración...</p>
+  </div>
+  } @else {
+
+  <div class="settings-tabs">
+    @for (tab of tabs; track tab.key) {
+    <button class="settings-tab" [class.settings-tab-active]="activeTab() === tab.key" (click)="activeTab.set(tab.key)">
+      <span class="material-symbols-outlined">{{ tab.icon }}</span>
+      {{ tab.label }}
+    </button>
+    }
+    <!-- TODO: pestañas Notificaciones y WhatsApp, pendientes de backend (ver settings.ts) -->
+  </div>
+
+  <div class="settings-content">
+
+    <!-- ══════════════════════════════════════
+         TAB: TABLERO
+    ══════════════════════════════════════ -->
+    @if (activeTab() === 'board') {
+    <div class="settings-panel">
+
+      <div class="panel-intro">
+        <h3 class="panel-title">Estaciones del tablero de operaciones</h3>
+        <p class="panel-desc">
+          Activa o desactiva los pasos por los que pasa una orden en ESTA sucursal.
+          Puedes reordenarlos y definir el tiempo esperado en cada uno.
+        </p>
+      </div>
+
+      <div class="stations-list">
+        @for (station of stations(); track station.key; let i = $index) {
+        <div class="station-row" [class.station-row-disabled]="!station.enabled">
+
+          <div class="station-reorder">
+            <button class="reorder-btn" [disabled]="i === 0" (click)="moveUp(i)">
+              <span class="material-symbols-outlined">keyboard_arrow_up</span>
+            </button>
+            <button class="reorder-btn" [disabled]="i === stations().length - 1" (click)="moveDown(i)">
+              <span class="material-symbols-outlined">keyboard_arrow_down</span>
+            </button>
+          </div>
+
+          <div class="station-icon" [style.background]="station.color + '14'" [style.color]="station.color">
+            <span class="material-symbols-outlined">{{ station.icon }}</span>
+          </div>
+
+          <div class="station-info">
+            <p class="station-label">{{ station.label }}</p>
+            <p class="station-order">Paso {{ i + 1 }}</p>
+          </div>
+
+          <div class="station-time">
+            <label class="station-time-label">Tiempo esperado</label>
+            <div class="station-time-input-wrap">
+              <input type="number" class="station-time-input" min="1" [ngModel]="station.expectedMinutes"
+                (ngModelChange)="updateTime(station.key, $event)" [disabled]="!station.enabled" />
+              <span class="station-time-unit">min</span>
+            </div>
+          </div>
+
+          <label class="toggle-switch">
+            <input type="checkbox" [checked]="station.enabled" (change)="toggleStation(station.key)" />
+            <span class="toggle-slider"></span>
+          </label>
+
+          <button class="remove-btn" title="Eliminar paso" (click)="removeStation(station.key)">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+
+        </div>
+        }
+      </div>
+
+      @if (!showAddForm()) {
+      <button class="btn-add-station" (click)="openAddForm()">
+        <span class="material-symbols-outlined">add</span>
+        Agregar paso
+      </button>
+      } @else {
+      <div class="add-station-form">
+        <input type="text" class="add-station-input" placeholder="Nombre del paso, ej. Desmanchado"
+          [ngModel]="newStationName()" (ngModelChange)="newStationName.set($event)" (keyup.enter)="confirmAddStation()"
+          autofocus />
+        <button class="btn-cancel" (click)="cancelAddForm()">Cancelar</button>
+        <button class="btn-save" [disabled]="!newStationName().trim()" (click)="confirmAddStation()">
+          <span class="material-symbols-outlined">check</span>
+          Agregar
+        </button>
+      </div>
+      }
+
+      @if (enabledCount() === 0) {
+      <div class="warning-box">
+        <span class="material-symbols-outlined">warning</span>
+        Necesitas al menos una estación activa para que el tablero funcione.
+      </div>
+      }
+
+      <div class="panel-footer">
+        <button class="btn-cancel" [disabled]="!hasChanges()" (click)="discardChanges()">Descartar cambios</button>
+        <button class="btn-save" [disabled]="!hasChanges() || enabledCount() === 0 || savingStations()"
+          (click)="saveChanges()">
+          @if (savingStations()) {
+          <span class="material-symbols-outlined spin">progress_activity</span>
+          } @else {
+          <span class="material-symbols-outlined">check</span>
+          }
+          Guardar cambios
+        </button>
+      </div>
+
+    </div>
+    }
+
+    <!-- ══════════════════════════════════════
+         TAB: GENERAL
+    ══════════════════════════════════════ -->
+    @if (activeTab() === 'general') {
+    <div class="settings-panel">
+
+      <div class="panel-intro">
+        <h3 class="panel-title">Información de la sucursal</h3>
+        <p class="panel-desc">Estos datos se usan en tu perfil y comprobantes de esta sucursal.</p>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-wrap">
+          <label class="field-label">Nombre de la sucursal</label>
+          <input type="text" class="field-input" [ngModel]="generalInfo().name"
+            (ngModelChange)="updateGeneralField('name', $event)" />
+        </div>
+        <div class="field-wrap">
+          <label class="field-label">Teléfono</label>
+          <input type="text" class="field-input" [ngModel]="generalInfo().phone"
+            (ngModelChange)="updateGeneralField('phone', $event)" />
+        </div>
+        <div class="field-wrap">
+          <label class="field-label">Correo</label>
+          <input type="email" class="field-input" [ngModel]="generalInfo().email"
+            (ngModelChange)="updateGeneralField('email', $event)" />
+        </div>
+        <div class="field-wrap">
+          <label class="field-label">Dirección</label>
+          <input type="text" class="field-input" [ngModel]="generalInfo().address"
+            (ngModelChange)="updateGeneralField('address', $event)" />
+        </div>
+        <div class="field-wrap">
+          <label class="field-label">Ciudad</label>
+          <input type="text" class="field-input" [ngModel]="generalInfo().city"
+            (ngModelChange)="updateGeneralField('city', $event)" />
+        </div>
+        <div class="field-wrap">
+          <label class="field-label">Código postal</label>
+          <input type="text" class="field-input" [ngModel]="generalInfo().zipCode"
+            (ngModelChange)="updateGeneralField('zipCode', $event)" />
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="panel-intro">
+        <h3 class="panel-title">Horario de atención</h3>
+        <p class="panel-desc">Define los días y horas en que atiende esta sucursal.</p>
+      </div>
+
+      <div class="schedule-list">
+        @for (day of schedule(); track day.weekday) {
+        <div class="schedule-row" [class.schedule-row-closed]="!day.open">
+          <label class="toggle-switch toggle-switch-sm">
+            <input type="checkbox" [checked]="day.open" (change)="toggleDayOpen(day.weekday)" />
+            <span class="toggle-slider"></span>
+          </label>
+          <span class="schedule-day-label">{{ day.label }}</span>
+          @if (day.open) {
+          <div class="schedule-time-inputs">
+            <input type="time" class="field-input schedule-time-input" [ngModel]="day.openTime"
+              (ngModelChange)="updateDayTime(day.weekday, 'openTime', $event)" />
+            <span class="schedule-time-sep">a</span>
+            <input type="time" class="field-input schedule-time-input" [ngModel]="day.closeTime"
+              (ngModelChange)="updateDayTime(day.weekday, 'closeTime', $event)" />
+          </div>
+          } @else {
+          <span class="schedule-closed-label">Cerrado</span>
+          }
+        </div>
+        }
+      </div>
+
+      <div class="panel-footer">
+        <button class="btn-cancel" [disabled]="!generalHasChanges()" (click)="discardGeneral()">Descartar
+          cambios</button>
+        <button class="btn-save" [disabled]="!generalHasChanges() || savingGeneral()" (click)="saveGeneral()">
+          @if (savingGeneral()) {
+          <span class="material-symbols-outlined spin">progress_activity</span>
+          } @else {
+          <span class="material-symbols-outlined">check</span>
+          }
+          Guardar cambios
+        </button>
+      </div>
+
+    </div>
+    }
+
+    <!-- ══════════════════════════════════════
+         TAB: SERVICIOS
+    ══════════════════════════════════════ -->
+    @if (activeTab() === 'services') {
+    <div class="settings-panel">
+
+      <div class="panel-intro">
+        <h3 class="panel-title">Catálogo de servicios y precios</h3>
+        <p class="panel-desc">Servicios que ofrece ESTA sucursal específicamente.</p>
+      </div>
+
+      <div class="services-table">
+        <div class="services-table-head">
+          <span>Servicio</span>
+          <span>Precio</span>
+          <span></span>
+        </div>
+
+        @for (service of services(); track service.id) {
+        <div class="services-row">
+          <input type="text" class="field-input" [ngModel]="service.name"
+            (ngModelChange)="updateServiceField(service.id, 'name', $event)" />
+          <div class="price-input-wrap">
+            <span class="price-currency">Q</span>
+            <input type="number" min="0" class="field-input price-input" [ngModel]="service.price"
+              (ngModelChange)="updateServiceField(service.id, 'price', $event)" />
+          </div>
+          <button class="remove-btn" title="Eliminar servicio" (click)="removeService(service.id)">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+        </div>
+        }
+      </div>
+
+      @if (!showAddService()) {
+      <button class="btn-add-station" (click)="openAddService()">
+        <span class="material-symbols-outlined">add</span>
+        Agregar servicio
+      </button>
+      } @else {
+      <div class="add-service-form">
+        <input type="text" class="field-input" placeholder="Nombre del servicio" [ngModel]="newServiceName()"
+          (ngModelChange)="newServiceName.set($event)" />
+        <div class="price-input-wrap">
+          <span class="price-currency">Q</span>
+          <input type="number" min="0" class="field-input price-input" [ngModel]="newServicePrice()"
+            (ngModelChange)="newServicePrice.set($event)" />
+        </div>
+        <button class="btn-cancel" (click)="cancelAddService()">Cancelar</button>
+        <button class="btn-save" [disabled]="!newServiceName().trim()" (click)="confirmAddService()">
+          <span class="material-symbols-outlined">check</span>
+          Agregar
+        </button>
+      </div>
+      }
+
+      <div class="panel-footer">
+        <button class="btn-cancel" [disabled]="!servicesHasChanges()" (click)="discardServices()">Descartar
+          cambios</button>
+        <button class="btn-save" [disabled]="!servicesHasChanges() || savingServices()" (click)="saveServices()">
+          @if (savingServices()) {
+          <span class="material-symbols-outlined spin">progress_activity</span>
+          } @else {
+          <span class="material-symbols-outlined">check</span>
+          }
+          Guardar cambios
+        </button>
+      </div>
+
+    </div>
+    }
+
+    <!-- ══════════════════════════════════════
+         TAB: CATEGORÍAS DE INVENTARIO (empresa, no sucursal)
+    ══════════════════════════════════════ -->
+    @if (activeTab() === 'inventory_categories') {
+    <div class="settings-panel">
+
+      <div class="panel-intro">
+        <h3 class="panel-title">Categorías de inventario</h3>
+        <p class="panel-desc">
+          Estas categorías son compartidas por TODA la empresa (no solo esta sucursal),
+          para organizar tus insumos de bodega.
+        </p>
+      </div>
+
+      <div class="category-list">
+        @for (cat of inventoryCategories(); track cat.uuid) {
+        <div class="category-row">
+          <input type="color" class="category-color-input" [ngModel]="cat.color"
+            (ngModelChange)="updateCategoryField(cat.uuid, 'color', $event)" />
+          <input type="text" class="field-input" [ngModel]="cat.name"
+            (ngModelChange)="updateCategoryField(cat.uuid, 'name', $event)" />
+          <span class="category-count">{{ cat.productCount }} producto{{ cat.productCount === 1 ? '' : 's' }}</span>
+          <button class="remove-btn" title="Eliminar categoría" (click)="requestDeleteCategory(cat)">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+        </div>
+        }
+      </div>
+
+      @if (!showAddCategory()) {
+      <button class="btn-add-station" (click)="openAddCategory()">
+        <span class="material-symbols-outlined">add</span>
+        Agregar categoría
+      </button>
+      } @else {
+      <div class="add-station-form">
+        <input type="text" class="add-station-input" placeholder="Nombre de la categoría, ej. Pastillas"
+          [ngModel]="newCategoryName()" (ngModelChange)="newCategoryName.set($event)"
+          (keyup.enter)="confirmAddCategory()" />
+        <button class="btn-cancel" (click)="cancelAddCategory()">Cancelar</button>
+        <button class="btn-save" [disabled]="!newCategoryName().trim()" (click)="confirmAddCategory()">
+          <span class="material-symbols-outlined">check</span>
+          Agregar
+        </button>
+      </div>
+      }
+
+
+      <div class="panel-footer">
+        <button class="btn-cancel" [disabled]="!categoriesHasChanges()" (click)="discardCategories()">
+          Descartar cambios
+        </button>
+        <button class="btn-save" [disabled]="!categoriesHasChanges() || savingCategories()" (click)="saveCategories()">
+          @if (savingCategories()) {
+          <span class="material-symbols-outlined spin">progress_activity</span>
+          } @else {
+          <span class="material-symbols-outlined">check</span>
+          }
+          Guardar cambios
+        </button>
+      </div>
+    </div>
+    }
+
+    <!-- Modal: confirmar / bloquear eliminación de categoría -->
+    @if (categoryPendingDelete(); as pending) {
+    <div class="modal-backdrop" (click)="cancelDeleteCategory()">
+      <div class="modal-box" (click)="$event.stopPropagation()">
+        @if (pending.productCount > 0) {
+        <span class="material-symbols-outlined modal-icon modal-icon-warning">block</span>
+        <h3 class="modal-title">No se puede eliminar</h3>
+        <p class="modal-desc">
+          La categoría "<strong>{{ pending.name }}</strong>" tiene {{ pending.productCount }}
+          producto{{ pending.productCount === 1 ? '' : 's' }} asignado{{ pending.productCount === 1 ? '' : 's' }}.
+          Reasigna esos productos a otra categoría antes de eliminarla.
+        </p>
+        <div class="modal-actions">
+          <button class="btn-save" (click)="cancelDeleteCategory()">Entendido</button>
+        </div>
+        } @else {
+        <span class="material-symbols-outlined modal-icon modal-icon-danger">delete</span>
+        <h3 class="modal-title">¿Eliminar categoría?</h3>
+        <p class="modal-desc">Vas a eliminar "<strong>{{ pending.name }}</strong>". Esta acción no se puede deshacer.
+        </p>
+        <div class="modal-actions">
+          <button class="btn-cancel" (click)="cancelDeleteCategory()">Cancelar</button>
+          <button class="btn-danger" (click)="confirmDeleteCategory()">Eliminar</button>
+        </div>
+        }
+      </div>
+    </div>
+    }
+
+  </div>
+  }
+
+</div>

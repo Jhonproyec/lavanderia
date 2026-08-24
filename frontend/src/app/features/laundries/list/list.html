@@ -1,0 +1,207 @@
+<div class="p-8 max-w-7xl mx-auto">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-2xl font-bold">Sucursales</h1>
+            <p class="text-sm mt-1" style="color: var(--color-text-muted);">
+                {{ filtered().length }} sucursales encontradas
+            </p>
+        </div>
+        <a routerLink="/laundries/new" class="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white
+              rounded-lg no-underline hover:opacity-90 transition-all" style="background: var(--color-primary);">
+            <span class="material-symbols-outlined text-sm">add</span>
+            Nueva sucursal
+        </a>
+    </div>
+
+    <!-- Buscador y filtros -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 mb-5
+              flex items-center gap-4">
+        <div class="relative flex-1 max-w-md">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg"
+                style="color: var(--color-text-muted);">search</span>
+            <input type="text" [ngModel]="searchTerm()" (ngModelChange)="onSearch($event)"
+                placeholder="Buscar por nombre, ciudad, gerente..." class="search-input w-full pl-10 pr-4" />
+        </div>
+        <div class="flex items-center gap-2 text-sm" style="color: var(--color-text-muted);">
+            <span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span>
+            {{ activeCount }} activas
+            <span class="ml-2 w-2 h-2 rounded-full bg-slate-300 inline-block"></span>
+            {{ inactiveCount }} inactivas
+        </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="border-b border-slate-100">
+                    <tr>
+                        <th class="th-cell">Sucursal</th>
+                        <th class="th-cell">Ciudad</th>
+                        <th class="th-cell">Teléfono</th>
+                        <th class="th-cell">Gerente</th>
+                        <th class="th-cell">Servicios</th>
+                        <th class="th-cell">Estado</th>
+                        <th class="th-cell text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (isLoading()) {
+                    <tr>
+                        <td colspan="7" class="text-center py-16">
+                            <span class="material-symbols-outlined text-4xl text-slate-300 block mb-3 spin">progress_activity</span>
+                            <p class="text-sm font-medium" style="color: var(--color-text-muted);">Cargando sucursales...</p>
+                        </td>
+                    </tr>
+                    } @else if (paginated().length === 0) {
+                    <tr>
+                        <td colspan="7" class="text-center py-16">
+                            <span class="material-symbols-outlined text-5xl text-slate-200 block mb-3">
+                                store
+                            </span>
+                            <p class="text-sm font-medium" style="color: var(--color-text-muted);">
+                                No se encontraron sucursales
+                            </p>
+                            <p class="text-xs mt-1 text-slate-400">
+                                Intenta con otro término de búsqueda
+                            </p>
+                        </td>
+                    </tr>
+                    }
+                    @for (branch of paginated(); track branch.uuid) {
+                    <tr class="table-row border-t border-slate-50">
+
+                        <!-- Sucursal -->
+                        <td class="td-cell">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-lg flex items-center justify-center
+                              flex-shrink-0 text-white text-sm font-bold"
+                                    [style.background]="branch.isActive ? 'var(--color-primary)' : '#cbd5e1'">
+                                    {{ branch.name.charAt(0) }}
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold">{{ branch.name }}</p>
+                                    @if (branch.isMain) {
+                                    <p class="text-xs" style="color: var(--color-primary);">Principal</p>
+                                    }
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Ciudad -->
+                        <td class="td-cell">
+                            <div class="flex items-center gap-1.5 text-sm" style="color: var(--color-text-muted);">
+                                <span class="material-symbols-outlined text-base">location_on</span>
+                                {{ branch.city || '—' }}
+                            </div>
+                        </td>
+
+                        <!-- Teléfono -->
+                        <td class="td-cell text-sm" style="color: var(--color-text-muted);">
+                            {{ branch.phone || '—' }}
+                        </td>
+
+                        <!-- Gerente -->
+                        <td class="td-cell">
+                            @if (branch.manager) {
+                            <div class="flex items-center gap-2">
+                                <div class="w-6 h-6 rounded-full flex items-center justify-center
+                              text-white text-xs font-bold flex-shrink-0" style="background: #94a3b8;">
+                                    {{ branch.manager.name.charAt(0) }}
+                                </div>
+                                <span class="text-sm">{{ branch.manager.name }}</span>
+                            </div>
+                            } @else {
+                            <span class="text-sm" style="color: var(--color-text-muted);">Sin asignar</span>
+                            }
+                        </td>
+
+                        <!-- Servicios -->
+                        <td class="td-cell">
+                            <div class="flex flex-wrap gap-1">
+                                @for (service of branch.services.slice(0, 2); track service) {
+                                <span class="service-tag">{{ service }}</span>
+                                }
+                                @if (branch.services.length > 2) {
+                                <span class="service-tag-more">
+                                    +{{ branch.services.length - 2 }}
+                                </span>
+                                }
+                                @if (branch.services.length === 0) {
+                                <span class="text-xs" style="color: var(--color-text-muted);">—</span>
+                                }
+                            </div>
+                        </td>
+
+                        <!-- Estado -->
+                        <td class="td-cell">
+                            <span class="status-badge" [class.status-active]="branch.isActive"
+                                [class.status-inactive]="!branch.isActive">
+                                <span class="w-1.5 h-1.5 rounded-full inline-block mr-1.5"
+                                    [class.bg-green-500]="branch.isActive" [class.bg-slate-400]="!branch.isActive">
+                                </span>
+                                {{ branch.isActive ? 'Activa' : 'Inactiva' }}
+                            </span>
+                        </td>
+
+                        <!-- Acciones -->
+                        <td class="td-cell">
+                            <div class="flex items-center justify-end gap-2">
+
+                                <!-- Editar -->
+                                <a [routerLink]="['/laundries', branch.uuid, 'edit']" class="action-btn no-underline"
+                                    title="Editar sucursal">
+                                    <span class="material-symbols-outlined text-base">edit</span>
+                                </a>
+
+                                <!-- Toggle activo/inactivo -->
+                                <button type="button" (click)="toggleActive(branch)" class="toggle-btn"
+                                    [class.toggle-active]="branch.isActive" [class.toggle-inactive]="!branch.isActive"
+                                    [disabled]="branch.isMain && branch.isActive"
+                                    [title]="branch.isMain ? 'La sucursal principal no se puede desactivar' : (branch.isActive ? 'Desactivar sucursal' : 'Activar sucursal')">
+                                    <span class="material-symbols-outlined text-base">
+                                        {{ branch.isActive ? 'toggle_on' : 'toggle_off' }}
+                                    </span>
+                                    {{ branch.isActive ? 'Activa' : 'Inactiva' }}
+                                </button>
+
+                            </div>
+                        </td>
+
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Paginación -->
+        @if (totalPages() > 1) {
+        <div class="flex items-center justify-between px-6 py-4 border-t border-slate-100">
+            <p class="text-xs" style="color: var(--color-text-muted);">
+                Página {{ currentPage() }} de {{ totalPages() }}
+                · {{ filtered().length }} resultados
+            </p>
+            <div class="flex items-center gap-1">
+                <button (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() === 1" class="page-btn"
+                    [class.page-btn-disabled]="currentPage() === 1">
+                    <span class="material-symbols-outlined text-base">chevron_left</span>
+                </button>
+
+                @for (page of pages(); track page) {
+                <button (click)="goToPage(page)" class="page-btn" [class.page-btn-active]="page === currentPage()">
+                    {{ page }}
+                </button>
+                }
+
+                <button (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() === totalPages()"
+                    class="page-btn" [class.page-btn-disabled]="currentPage() === totalPages()">
+                    <span class="material-symbols-outlined text-base">chevron_right</span>
+                </button>
+            </div>
+        </div>
+        }
+    </div>
+
+</div>

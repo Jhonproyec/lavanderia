@@ -1,0 +1,66 @@
+.expired-root {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg);
+  padding: 1.5rem;
+}
+
+.expired-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 2.5rem;
+  text-align: center;
+}
+
+.expired-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: rgb(239 68 68 / 0.1);
+  color: #dc2626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.25rem;
+
+  .material-symbols-outlined { font-size: 32px; }
+}
+
+.expired-title {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  margin: 0 0 0.75rem;
+}
+
+.expired-desc {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  line-height: 1.6;
+  margin: 0 0 1.5rem;
+}
+
+.expired-contact {
+  background: var(--color-bg);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.expired-contact-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+  margin: 0 0 0.25rem;
+}
+
+.expired-contact-value {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  margin: 0;
+}

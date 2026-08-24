@@ -1,0 +1,204 @@
+<div class="messaging-root">
+
+  <!-- ══════════════════════════════════════
+       COLUMNA 1: LISTA DE CONVERSACIONES
+  ══════════════════════════════════════ -->
+  <div class="chat-list" [class.hide-mobile]="isMobile() && mobileShowChat()">
+
+    <div class="chat-list-header">
+      <h2 class="chat-list-title">Mensajes</h2>
+      <div class="search-wrap">
+        <span class="material-symbols-outlined search-icon">search</span>
+        <input class="search-input" type="text" placeholder="Buscar cliente..." />
+      </div>
+    </div>
+
+    <div class="chat-tabs">
+      <button class="chat-tab" [class.chat-tab-active]="filterTab() === 'all'" (click)="filterTab.set('all')">
+        Todos
+      </button>
+      <button class="chat-tab" [class.chat-tab-active]="filterTab() === 'pending'" (click)="filterTab.set('pending')">
+        Pendientes
+        @if (pendingCount() > 0) {
+        <span class="chat-tab-badge">{{ pendingCount() }}</span>
+        }
+      </button>
+    </div>
+
+    <div class="chat-items">
+      @if (visibleConversations().length === 0) {
+      <div class="empty-state">
+        <span class="material-symbols-outlined empty-icon">forum</span>
+        <p>No hay conversaciones pendientes 🎉</p>
+      </div>
+      }
+
+      @for (conv of visibleConversations(); track conv.id) {
+      <div
+        class="chat-item"
+        [class.chat-item-active]="conv.id === activeConversationId()"
+        [class.chat-item-pending]="conv.status === 'needs_review'"
+        (click)="selectConversation(conv.id)">
+
+        <div class="chat-avatar" [style.background]="conv.avatarColor">
+          {{ initials(conv.customerName) }}
+        </div>
+
+        <div class="chat-item-body">
+          <div class="chat-item-top">
+            <h3 class="chat-item-name">{{ conv.customerName }}</h3>
+            <span class="chat-item-time">{{ conv.lastMessageTime }}</span>
+          </div>
+          <p class="chat-item-preview">{{ conv.lastMessage }}</p>
+
+          <div class="chat-item-tags">
+            <span class="tag tag-whatsapp">
+              <span class="material-symbols-outlined tag-icon">chat</span>
+              WhatsApp
+            </span>
+
+            @if (conv.status === 'needs_review') {
+            <span class="tag tag-pending">
+              <span class="material-symbols-outlined tag-icon">priority_high</span>
+              Requiere atención
+            </span>
+            }
+
+            @if (conv.unread > 0) {
+            <span class="unread-dot">{{ conv.unread }}</span>
+            }
+          </div>
+        </div>
+      </div>
+      }
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       COLUMNA 2: CONVERSACIÓN ACTIVA
+  ══════════════════════════════════════ -->
+  <div class="chat-panel" [class.hide-mobile]="isMobile() && !mobileShowChat()">
+
+    @if (activeConversation(); as conv) {
+
+    <div class="chat-panel-header">
+      <div class="chat-panel-header-left">
+        @if (isMobile()) {
+        <button class="back-btn" (click)="backToList()">
+          <span class="material-symbols-outlined">arrow_back</span>
+        </button>
+        }
+        <div class="chat-avatar" [style.background]="conv.avatarColor">
+          {{ initials(conv.customerName) }}
+        </div>
+        <div>
+          <h3 class="chat-panel-name">{{ conv.customerName }}</h3>
+          <div class="chat-panel-status">
+            <span class="status-dot" [class.status-dot-pending]="conv.status === 'needs_review'"></span>
+            <span>{{ statusLabel(conv.status) }}</span>
+          </div>
+        </div>
+      </div>
+
+      @if (conv.status === 'needs_review') {
+      <button class="btn-resolve" (click)="markResolved(conv.id)">
+        <span class="material-symbols-outlined">check_circle</span>
+        Marcar resuelto
+      </button>
+      }
+    </div>
+
+    <div class="chat-messages" #messagesEl>
+      @for (msg of conv.messages; track msg.id) {
+      <div class="msg-row" [class.msg-row-out]="msg.sender !== 'customer'">
+        @if (msg.sender === 'bot') {
+        <span class="msg-sender-label">🤖 Bot</span>
+        }
+        @if (msg.sender === 'agent') {
+        <span class="msg-sender-label">Tú</span>
+        }
+        <div class="msg-bubble" [class.msg-bubble-out]="msg.sender !== 'customer'">
+          <p>{{ msg.text }}</p>
+        </div>
+        <span class="msg-time">{{ msg.time }}</span>
+      </div>
+      }
+    </div>
+
+    <div class="chat-input-area">
+      <div class="chat-input-wrap">
+        <input
+          class="chat-input"
+          type="text"
+          placeholder="Escribe un mensaje..."
+          [(ngModel)]="draftMessage"
+          (keyup.enter)="sendMessage()"
+        />
+        <button class="send-btn" (click)="sendMessage()" [disabled]="!draftMessage().trim()">
+          <span class="material-symbols-outlined">send</span>
+        </button>
+      </div>
+    </div>
+
+    } @else {
+    <div class="empty-state">
+      <span class="material-symbols-outlined empty-icon">chat_bubble</span>
+      <p>Selecciona una conversación</p>
+    </div>
+    }
+  </div>
+
+  <!-- ══════════════════════════════════════
+       COLUMNA 3: INFO DEL CLIENTE / PEDIDO
+  ══════════════════════════════════════ -->
+  @if (activeConversation(); as conv) {
+  <aside class="context-panel">
+
+    <div class="context-section">
+      <div class="context-avatar-lg" [style.background]="conv.avatarColor">
+        {{ initials(conv.customerName) }}
+      </div>
+      <h3 class="context-name">{{ conv.customerName }}</h3>
+      <p class="context-phone">{{ conv.customerPhone }}</p>
+      <p class="context-orders-count">{{ conv.totalOrders }} pedidos totales</p>
+    </div>
+
+    <div class="context-divider"></div>
+
+    <div class="context-section">
+      <h4 class="context-heading">Pedido en curso</h4>
+
+      @if (conv.order; as order) {
+      <div class="order-card">
+        <div class="order-card-top">
+          <span class="order-code">{{ order.code }}</span>
+          <span class="order-status">{{ order.status }}</span>
+        </div>
+        <ul class="order-items">
+          @for (item of order.items; track item.serviceName) {
+          <li>{{ item.quantity }}x {{ item.serviceName }}</li>
+          }
+        </ul>
+        <p class="order-date">{{ order.createdAt }}</p>
+      </div>
+      } @else {
+      <p class="context-empty">Este cliente no tiene un pedido activo.</p>
+      }
+    </div>
+
+    <div class="context-divider"></div>
+
+    <div class="context-section context-status-block">
+      <div class="status-row">
+        <div class="status-dot-lg" [class.status-dot-lg-active]="true"></div>
+        <div>
+          <p class="status-title">API de WhatsApp</p>
+          <p class="status-subtitle">Conectado · Oficina Principal</p>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+  }
+
+</div>

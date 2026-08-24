@@ -1,0 +1,383 @@
+<div class="form-page">
+
+  <div class="page-header">
+    <div class="header-left">
+      <a routerLink="/users" class="back-btn">
+        <span class="material-symbols-outlined">arrow_back</span>
+      </a>
+      <div>
+        <nav class="breadcrumb">
+          <a routerLink="/users" class="bc-link">Empleados</a>
+          <span>/</span>
+          <span class="bc-active">{{ pageTitle() }}</span>
+        </nav>
+        <h1>{{ pageTitle() }}</h1>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-cancel" (click)="cancel()">Cancelar</button>
+      <button type="button" class="btn-save" (click)="save()" [disabled]="isSaving() || isLoadingRecord()">
+        @if (isSaving()) {
+        <span class="material-symbols-outlined spinning">progress_activity</span>
+        Guardando...
+        } @else if (saveSuccess()) {
+        <span class="material-symbols-outlined">check_circle</span>
+        ¡Guardado!
+        } @else {
+        <span class="material-symbols-outlined">save</span>
+        {{ isEditMode() ? 'Guardar cambios' : 'Crear empleado' }}
+        }
+      </button>
+    </div>
+  </div>
+
+  @if (isLoadingRecord()) {
+  <div class="form-card">
+    <p>Cargando información del empleado...</p>
+  </div>
+  } @else {
+
+  <div class="form-layout">
+
+    <!-- ── Columna principal ── -->
+    <div class="form-main">
+
+      <!-- ── Tipo de empleado ── -->
+      <section class="form-card">
+        <div class="card-header">
+          <span class="material-symbols-outlined card-icon" style="color: var(--color-primary);">switch_account</span>
+          <h2 class="card-title">Tipo de empleado</h2>
+        </div>
+
+        <div class="type-selector">
+          <label class="type-option" [class.type-option-active]="form().type === 'STAFF'"
+            (click)="!isEditMode() && setType('STAFF')">
+            <div class="type-option-inner">
+              <div class="type-icon-wrap type-icon-staff">
+                <span class="material-symbols-outlined">badge</span>
+              </div>
+              <div class="type-option-text">
+                <span class="type-option-title">Staff interno</span>
+                <span class="type-option-desc">Tiene acceso al sistema web con un rol asignado</span>
+              </div>
+              <div class="type-radio" [class.type-radio-active]="form().type === 'STAFF'"></div>
+            </div>
+          </label>
+
+          <label class="type-option" [class.type-option-active]="form().type === 'DRIVER'"
+            (click)="!isEditMode() && setType('DRIVER')">
+            <div class="type-option-inner">
+              <div class="type-icon-wrap type-icon-driver">
+                <span class="material-symbols-outlined">two_wheeler</span>
+              </div>
+              <div class="type-option-text">
+                <span class="type-option-title">Conductor / Repartidor</span>
+                <span class="type-option-desc">Solo accede a la app móvil de entregas</span>
+              </div>
+              <div class="type-radio" [class.type-radio-active]="form().type === 'DRIVER'"></div>
+            </div>
+          </label>
+        </div>
+        @if (isEditMode()) {
+        <p class="field-hint" style="margin-top: 0.5rem;">
+          <span class="material-symbols-outlined">info</span>
+          El tipo no se puede cambiar después de crear el empleado
+        </p>
+        }
+      </section>
+
+      <!-- ── Datos personales ── -->
+      <section class="form-card">
+        <div class="card-header">
+          <span class="material-symbols-outlined card-icon" style="color: var(--color-primary);">person</span>
+          <h2 class="card-title">Datos personales</h2>
+        </div>
+
+        <div class="fields-grid">
+
+          <div class="field-wrap field-full">
+            <label class="field-label">Nombre completo <span class="required">*</span></label>
+            <input type="text" [ngModel]="form().name" (ngModelChange)="updateField('name', $event)"
+              placeholder="Ej. Carlos Méndez López" class="field-input" [class.field-error]="errors().name" />
+            @if (errors().name) {
+            <p class="error-msg"><span class="material-symbols-outlined" style="font-size:14px;">error</span>{{ errors().name }}</p>
+            }
+          </div>
+
+          <div class="field-wrap">
+            <label class="field-label">DPI / Número de identidad</label>
+            <div class="input-icon-wrap">
+              <span class="input-icon material-symbols-outlined">fingerprint</span>
+              <input type="text" [ngModel]="form().dni" (ngModelChange)="updateField('dni', $event)"
+                placeholder="1234567890101" class="field-input input-with-icon" />
+            </div>
+          </div>
+
+          <div class="field-wrap">
+            <label class="field-label">Fecha de nacimiento</label>
+            <p-datepicker [ngModel]="birthDateObj()"
+              (ngModelChange)="onBirthDateChange($event)"
+              dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w-full" inputStyleClass="w-full" />
+          </div>
+
+          <div class="field-wrap">
+            <label class="field-label">Género</label>
+            <p-select [ngModel]="form().gender" (ngModelChange)="updateField('gender', $event)"
+              [options]="genderOptions" optionLabel="label" optionValue="value"
+              placeholder="-- Seleccionar opción --" styleClass="field-input field-select" />
+          </div>
+
+          <div class="field-wrap">
+            <label class="field-label">Teléfono <span class="required">*</span></label>
+            <input type="tel" [ngModel]="form().phone" (ngModelChange)="updateField('phone', $event)"
+              placeholder="5550-0000" class="field-input" [class.field-error]="errors().phone" />
+            @if (errors().phone) {
+            <p class="error-msg"><span class="material-symbols-outlined" style="font-size:14px;">error</span>{{ errors().phone }}</p>
+            }
+          </div>
+
+          <div class="field-wrap">
+            <label class="field-label">Correo electrónico <span class="required">*</span></label>
+            <input type="email" [ngModel]="form().email" (ngModelChange)="updateField('email', $event)"
+              [disabled]="isEditMode()" placeholder="correo@empresa.com" class="field-input"
+              [class.field-error]="errors().email" />
+            @if (errors().email) {
+            <p class="error-msg"><span class="material-symbols-outlined" style="font-size:14px;">error</span>{{ errors().email }}</p>
+            }
+          </div>
+
+          @if (!isEditMode()) {
+          <div class="field-wrap">
+            <label class="field-label">Contraseña inicial <span class="required">*</span></label>
+            <input type="password" [ngModel]="form().password" (ngModelChange)="updateField('password', $event)"
+              placeholder="Mínimo 8 caracteres" class="field-input" [class.field-error]="errors().password" />
+            @if (errors().password) {
+            <p class="error-msg"><span class="material-symbols-outlined" style="font-size:14px;">error</span>{{ errors().password }}</p>
+            }
+          </div>
+          }
+
+          <div class="field-wrap field-full">
+            <label class="field-label">Dirección de residencia</label>
+            <input type="text" [ngModel]="form().address" (ngModelChange)="updateField('address', $event)"
+              placeholder="Calle, número, zona, municipio..." class="field-input" />
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ── Contacto de emergencia ── -->
+      <section class="form-card">
+        <div class="card-header">
+          <span class="material-symbols-outlined card-icon" style="color: #ef4444;">emergency</span>
+          <h2 class="card-title">Contacto de emergencia</h2>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field-wrap">
+            <label class="field-label">Nombre del contacto</label>
+            <input type="text" [ngModel]="form().emergencyContact" (ngModelChange)="updateField('emergencyContact', $event)"
+              placeholder="Nombre completo" class="field-input" />
+          </div>
+          <div class="field-wrap">
+            <label class="field-label">Teléfono de emergencia</label>
+            <input type="tel" [ngModel]="form().emergencyPhone" (ngModelChange)="updateField('emergencyPhone', $event)"
+              placeholder="5550-0000" class="field-input" />
+          </div>
+          <div class="field-wrap">
+            <label class="field-label">Parentesco</label>
+            <p-select [ngModel]="form().emergencyRelation" (ngModelChange)="updateField('emergencyRelation', $event)"
+              [options]="relationOptions" optionLabel="label" optionValue="value"
+              placeholder="-- Seleccionar opción --" styleClass="field-input field-select" />
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Info del conductor ── -->
+      @if (form().type === 'DRIVER') {
+      <section class="form-card card-driver">
+        <div class="card-header">
+          <span class="material-symbols-outlined card-icon" style="color: #f59e0b;">two_wheeler</span>
+          <h2 class="card-title">Información del conductor</h2>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field-wrap">
+            <label class="field-label">Tipo de vehículo</label>
+            <p-select [ngModel]="form().vehicleType" (ngModelChange)="updateField('vehicleType', $event)"
+              [options]="vehicleOptions" optionLabel="label" optionValue="value"
+              placeholder="-- Seleccionar opción --" styleClass="field-input field-select" />
+          </div>
+          <div class="field-wrap">
+            <label class="field-label">Placa del vehículo</label>
+            <input type="text" [ngModel]="form().vehiclePlate" (ngModelChange)="updateField('vehiclePlate', $event)"
+              placeholder="Ej. P-123ABC" class="field-input" />
+          </div>
+          <div class="field-wrap">
+            <label class="field-label">Número de licencia</label>
+            <input type="text" [ngModel]="form().licenseNumber" (ngModelChange)="updateField('licenseNumber', $event)"
+              placeholder="Número de licencia" class="field-input" />
+          </div>
+          <div class="field-wrap">
+            <label class="field-label">Vencimiento de licencia</label>
+            <p-datepicker [ngModel]="licenseExpiryObj()"
+              (ngModelChange)="onLicenceExpireChange($event)"
+              dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w-full" inputStyleClass="w-full" />
+          </div>
+        </div>
+      </section>
+      }
+
+      <!-- ── Notas ── -->
+      <section class="form-card">
+        <div class="card-header">
+          <span class="material-symbols-outlined card-icon" style="color: var(--color-text-muted);">notes</span>
+          <h2 class="card-title">Notas internas</h2>
+        </div>
+        <textarea [ngModel]="form().notes" (ngModelChange)="updateField('notes', $event)" rows="3"
+          placeholder="Observaciones sobre el empleado, turnos especiales, acuerdos..."
+          class="field-input field-textarea"></textarea>
+      </section>
+
+    </div>
+
+    <!-- ── Columna lateral ── -->
+    <aside class="form-aside">
+
+      <!-- Estado -->
+      <div class="aside-card">
+        <div class="card-header">
+          <span class="material-symbols-outlined card-icon" style="color: #10b981;">toggle_on</span>
+          <h2 class="card-title">Estado</h2>
+        </div>
+        <div class="status-toggle-wrap" [class.status-active]="form().active">
+          <div>
+            <p class="status-label">{{ form().active ? 'Empleado activo' : 'Empleado inactivo' }}</p>
+            <p class="status-desc">
+              {{ form().active ? 'Puede iniciar sesión y realizar sus funciones' : 'No podrá acceder al sistema ni a la app' }}
+            </p>
+          </div>
+          <p-toggleswitch [ngModel]="form().active" (ngModelChange)="updateField('active', $event)" />
+        </div>
+      </div>
+
+      <!-- Datos laborales -->
+      <div class="aside-card">
+        <div class="card-header">
+          <span class="material-symbols-outlined card-icon" style="color: #6366f1;">work</span>
+          <h2 class="card-title">Datos laborales</h2>
+        </div>
+        <div class="aside-fields">
+          <div class="field-wrap">
+
+            <label class="field-label">Fecha de ingreso</label>
+            <p-datepicker [ngModel]="hireDateObj()"
+              (ngModelChange)="onHireDateChange($event)"
+              dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w-full" inputStyleClass="w-full" />
+          </div>
+          <div class="field-wrap">
+            <label class="field-label">Salario base</label>
+            <input type="number" [ngModel]="form().salary" (ngModelChange)="updateField('salary', $event)"
+              placeholder="0.00" min="0" class="field-input" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Rol (solo staff) -->
+      @if (form().type === 'STAFF') {
+      <div class="aside-card">
+        <div class="card-header">
+          <span class="material-symbols-outlined card-icon" style="color: #6366f1;">admin_panel_settings</span>
+          <h2 class="card-title">Rol en el sistema</h2>
+        </div>
+
+        <div class="field-wrap">
+          <label class="field-label">Rol asignado <span class="required">*</span></label>
+          <p-select [ngModel]="form().roleUuid" (ngModelChange)="updateField('roleUuid', $event)"
+            [options]="availableRoles()" optionLabel="name" optionValue="uuid"
+            placeholder="-- Seleccionar opción --" styleClass="field-input field-select"
+            [class.field-error]="errors().roleUuid" />
+          @if (errors().roleUuid) {
+          <p class="error-msg"><span class="material-symbols-outlined" style="font-size:14px;">error</span>{{ errors().roleUuid }}</p>
+          }
+          <p class="field-hint">
+            <span class="material-symbols-outlined">info</span>
+            El rol define qué puede ver y hacer en el sistema
+          </p>
+        </div>
+      </div>
+      }
+
+      <!-- Estaciones del tablero (solo si el rol tiene permisos de operación) -->
+      @if (showStationPicker()) {
+      <div class="aside-card">
+        <div class="card-header">
+          <span class="material-symbols-outlined card-icon" style="color: #f59e0b;">local_laundry_service</span>
+          <h2 class="card-title">Estaciones asignadas</h2>
+        </div>
+
+        <div class="branches-list">
+          @for (station of availableStations(); track station.uuid) {
+          <label class="branch-check" [class.branch-check-active]="isStationSelected(station.uuid)">
+            <input type="checkbox" [ngModel]="isStationSelected(station.uuid)"
+              (ngModelChange)="toggleStation(station.uuid, $event)" />
+            <span class="material-symbols-outlined" style="font-size:16px; color: #f59e0b;">
+              {{ station.icon || 'local_laundry_service' }}
+            </span>
+            <span class="branch-name">{{ station.label }}</span>
+          </label>
+          }
+        </div>
+
+        <p class="field-hint" style="margin-top: 0.5rem;">
+          <span class="material-symbols-outlined">info</span>
+          Si no seleccionas ninguna, tendrá acceso a todas las estaciones
+        </p>
+      </div>
+      }
+
+      <!-- Sucursales -->
+      <div class="aside-card">
+        <div class="card-header">
+          <span class="material-symbols-outlined card-icon" style="color: #ec4899;">store</span>
+          <h2 class="card-title">Sucursales con acceso</h2>
+        </div>
+
+        <div class="branches-list">
+          @for (branch of availableBranches(); track branch.uuid) {
+          <label class="branch-check" [class.branch-check-active]="isBranchSelected(branch.uuid)">
+            <input type="checkbox" [ngModel]="isBranchSelected(branch.uuid)"
+              (ngModelChange)="toggleBranch(branch.uuid, $event)" />
+            <span class="material-symbols-outlined" style="font-size:16px; color: #ec4899;">store</span>
+            <span class="branch-name">{{ branch.name }}</span>
+            @if (branch.isMain) {
+            <span class="main-badge">Principal</span>
+            }
+          </label>
+          }
+        </div>
+
+        <p class="field-hint" style="margin-top: 0.5rem;">
+          <span class="material-symbols-outlined">info</span>
+          Si no seleccionas ninguna, tendrá acceso a todas las sucursales
+        </p>
+      </div>
+
+      <!-- Acciones móvil -->
+      <div class="mobile-actions">
+        <button type="button" class="btn-cancel" (click)="cancel()">Cancelar</button>
+        <button type="button" class="btn-save" (click)="save()" [disabled]="isSaving()">
+          @if (isSaving()) {
+          <span class="material-symbols-outlined spinning">progress_activity</span>
+          Guardando...
+          } @else {
+          <span class="material-symbols-outlined">save</span>
+          {{ isEditMode() ? 'Guardar cambios' : 'Crear empleado' }}
+          }
+        </button>
+      </div>
+
+    </aside>
+  </div>
+  }
+</div>

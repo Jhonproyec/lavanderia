@@ -1,0 +1,298 @@
+<div class="max-w-5xl mx-auto p-8">
+
+  <!-- Header -->
+  <div class="mb-8 flex justify-between items-end">
+    <div>
+      <nav class="flex gap-2 text-xs mb-2" style="color: var(--color-text-muted);">
+        <a routerLink="/laundries" class="hover:underline no-underline"
+          style="color: var(--color-text-muted);">Sucursales</a>
+        <span>/</span>
+        <span style="color: var(--color-text);" class="font-medium">Nueva sucursal</span>
+      </nav>
+      <h1 class="text-2xl font-bold">{{ isEditMode() ? 'Editar Sucursal' : 'Registro de Sucursal' }}</h1>
+      <p class="text-sm mt-1" style="color: var(--color-text-muted);">
+        Configura los detalles y capacidad operativa de tu nueva ubicación.
+      </p>
+    </div>
+    <div class="flex gap-3">
+      <a routerLink="/laundries" class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-200
+                     bg-white hover:bg-slate-50 transition-colors cursor-pointer no-underline"
+        style="color: var(--color-text);">
+        Descartar
+      </a>
+      <button type="button" (click)="onSubmit()" [disabled]="isSaving()" class="px-6 py-2 text-sm font-medium text-white rounded-lg
+                     hover:opacity-90 transition-all cursor-pointer border-none"
+        style="background: var(--color-primary);">
+        {{ isSaving() ? 'Guardando...' : 'Guardar Sucursal' }}
+      </button>
+    </div>
+  </div>
+
+  <form [formGroup]="form">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Columna izquierda -->
+      <div class="lg:col-span-2 space-y-6">
+
+        <!-- Información principal -->
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          <h3 class="text-sm font-semibold mb-6 flex items-center gap-2">
+            <span class="material-symbols-outlined text-lg" style="color: var(--color-primary);">info</span>
+            Información Principal
+          </h3>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5"
+                style="color: var(--color-text-muted);">
+                Nombre de la sucursal *
+              </label>
+              <input formControlName="name" type="text" placeholder="Ej. Sucursal Zona 10" class="input-field w-full" />
+              @if (form.get('name')?.invalid && form.get('name')?.touched) {
+              <small class="text-red-500 text-xs mt-1">El nombre es requerido.</small>
+              }
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5"
+                  style="color: var(--color-text-muted);">
+                  Correo electrónico *
+                </label>
+                <input formControlName="email" type="email" placeholder="sucursal@lavanderia.com"
+                  class="input-field w-full" />
+                @if (form.get('email')?.invalid && form.get('email')?.touched) {
+                <small class="text-red-500 text-xs mt-1">Ingresa un correo válido.</small>
+                }
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5"
+                  style="color: var(--color-text-muted);">
+                  Teléfono *
+                </label>
+                <input formControlName="phone" type="tel" placeholder="+502 2222-3333" class="input-field w-full" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5"
+                style="color: var(--color-text-muted);">
+                Dirección *
+              </label>
+              <input formControlName="address" type="text" placeholder="Calle y número"
+                class="input-field w-full mb-3" />
+              <div class="grid grid-cols-2 gap-3">
+                <input formControlName="city" type="text" placeholder="Ciudad" class="input-field w-full" />
+                <input formControlName="zipCode" type="text" placeholder="Código Postal" class="input-field w-full" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Servicios y Catálogo -->
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h3 class="text-sm font-semibold flex items-center gap-2">
+              <span class="material-symbols-outlined text-lg" style="color: var(--color-primary);">layers</span>
+              Servicios y Catálogo
+            </h3>
+            <button type="button" (click)="showNewServiceForm.set(!showNewServiceForm())" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold
+                           text-white rounded-lg border-none cursor-pointer
+                           hover:opacity-90 transition-all" style="background: var(--color-primary);">
+              <span class="material-symbols-outlined text-sm">add</span>
+              Nuevo servicio
+            </button>
+          </div>
+
+          @if (showNewServiceForm()) {
+          <div class="mb-4 p-4 rounded-lg border border-dashed"
+            style="border-color: var(--color-primary); background: rgb(17 212 196 / 0.03);">
+            <p class="text-xs font-semibold mb-3" style="color: var(--color-primary);">
+              Agregar nuevo servicio
+            </p>
+            <div class="flex gap-3">
+              <input [(ngModel)]="newServiceName" [ngModelOptions]="{standalone: true}" type="text"
+                placeholder="Nombre del servicio" class="input-field flex-1" />
+              <div class="relative">
+                <input [(ngModel)]="newServicePrice" [ngModelOptions]="{standalone: true}" type="number" min="0"
+                  class="input-field w-28 pl-7" placeholder="0.00" />
+              </div>
+              <button type="button" (click)="addService()" class="px-4 py-2 text-sm font-semibold text-white rounded-lg
+                               border-none cursor-pointer hover:opacity-90" style="background: var(--color-primary);">
+                Agregar
+              </button>
+              <button type="button" (click)="showNewServiceForm.set(false)" class="px-3 py-2 text-sm font-medium rounded-lg border
+                               border-slate-200 bg-white hover:bg-slate-50 cursor-pointer">
+                Cancelar
+              </button>
+            </div>
+          </div>
+          }
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            @for (service of services(); track service.id) {
+            <div class="relative border rounded-lg transition-all" [class.border-slate-100]="!service.active"
+              [class.bg-slate-50]="!service.active" [style.border-color]="service.active ? 'rgb(17 212 196 / 0.3)' : ''"
+              [style.background]="service.active ? 'rgb(17 212 196 / 0.03)' : ''"
+              (mouseenter)="hoveredService.set(service.id)" (mouseleave)="hoveredService.set(null)">
+
+              @if (editingService() === service.id) {
+              <div class="p-3 space-y-2">
+                <input [(ngModel)]="editServiceName" [ngModelOptions]="{standalone: true}" type="text"
+                  placeholder="Nombre del servicio" class="input-field w-full text-sm" />
+                <div class="flex items-center gap-2">
+                  <div class="relative flex-1">
+                    <input [(ngModel)]="editServicePrice" [ngModelOptions]="{standalone: true}" type="number"
+                      placeholder="0.00" min="0" class="input-field w-full pl-6 text-sm" />
+                  </div>
+                  <button type="button" (click)="saveEdit(service.id)" class="w-9 h-9 flex items-center justify-center text-white rounded-lg
+                     border-none cursor-pointer hover:opacity-90 flex-shrink-0"
+                    style="background: var(--color-primary);">
+                    <span class="material-symbols-outlined text-sm">check</span>
+                  </button>
+                  <button type="button" (click)="editingService.set(null)" class="w-9 h-9 flex items-center justify-center rounded-lg border
+                     border-slate-200 bg-white hover:bg-slate-50 cursor-pointer flex-shrink-0">
+                    <span class="material-symbols-outlined text-sm">close</span>
+                  </button>
+                </div>
+              </div>
+              }
+              @else {
+              <label class="flex items-center gap-3 p-3 cursor-pointer">
+                <input type="checkbox" [checked]="service.active" (change)="toggleService(service.id)"
+                  class="w-4 h-4 rounded cursor-pointer" style="accent-color: var(--color-primary);" />
+                <div class="flex-1 min-w-0">
+                  <span class="text-sm font-medium block">{{ service.name }}</span>
+                  <span class="text-xs" style="color: var(--color-text-muted);">
+                    Q{{ service.price.toFixed(2) }}
+                  </span>
+                </div>
+              </label>
+
+              @if (hoveredService() === service.id) {
+              <div class="absolute top-2 right-2 flex gap-1">
+                <button type="button" (click)="startEdit(service)" class="w-6 h-6 flex items-center justify-center rounded
+                                     bg-white border border-slate-200 hover:border-blue-300
+                                     hover:text-blue-500 transition-colors cursor-pointer shadow-sm">
+                  <span class="material-symbols-outlined" style="font-size: 14px;">edit</span>
+                </button>
+                <button type="button" (click)="deleteService(service.id)" class="w-6 h-6 flex items-center justify-center rounded
+                                     bg-white border border-slate-200 hover:border-red-300
+                                     hover:text-red-500 transition-colors cursor-pointer shadow-sm">
+                  <span class="material-symbols-outlined" style="font-size: 14px;">delete</span>
+                </button>
+              </div>
+              }
+              }
+            </div>
+            }
+          </div>
+        </section>
+
+        <!-- Horarios -->
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          <h3 class="text-sm font-semibold mb-6 flex items-center gap-2">
+            <span class="material-symbols-outlined text-lg" style="color: var(--color-primary);">schedule</span>
+            Horarios de Atención
+          </h3>
+          <div class="space-y-3">
+            @for (day of days(); track day.weekday; let i = $index) {
+            <div class="flex items-center gap-4 py-2" [class.border-b]="i < days().length - 1"
+              [class.border-slate-50]="i < days().length - 1">
+
+              <span class="text-sm font-medium w-24 flex-shrink-0">{{ day.label }}</span>
+
+              @if (day.closed) {
+              <span class="text-sm flex-1" style="color: var(--color-text-muted);">Cerrado</span>
+              } @else {
+              <div class="flex items-center gap-2 flex-1">
+                <input type="time" [ngModel]="day.open" (ngModelChange)="updateDay(day.weekday, 'open', $event)"
+                  [ngModelOptions]="{standalone: true}" class="input-field text-sm px-2 py-1.5" />
+                <span class="text-sm" style="color: var(--color-text-muted);">a</span>
+                <input type="time" [ngModel]="day.close" (ngModelChange)="updateDay(day.weekday, 'close', $event)"
+                  [ngModelOptions]="{standalone: true}" class="input-field text-sm px-2 py-1.5" />
+              </div>
+              }
+
+              <div class="flex items-center gap-3">
+                @if (i === 0) {
+                <button type="button" (click)="applyFirstScheduleToAll()" class="flex items-center gap-1 text-xs font-semibold px-2 py-1
+                                   rounded-lg border-none cursor-pointer hover:opacity-80
+                                   transition-all whitespace-nowrap"
+                  style="background: rgb(17 212 196 / 0.1); color: var(--color-primary);">
+                  <span class="material-symbols-outlined" style="font-size: 14px;">content_copy</span>
+                  Aplicar a todos
+                </button>
+                }
+
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" [ngModel]="day.closed" (ngModelChange)="updateDay(day.weekday, 'closed', $event)"
+                    [ngModelOptions]="{standalone: true}" class="w-3.5 h-3.5 rounded cursor-pointer" style="accent-color: var(--color-primary);" />
+                  <span class="text-xs" style="color: var(--color-text-muted);">Cerrado</span>
+                </label>
+              </div>
+            </div>
+            }
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Columna derecha -->
+      <div class="space-y-6">
+
+        <!-- Gerente -->
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-lg" style="color: var(--color-primary);">
+              person_pin
+            </span>
+            Gerente de Sucursal
+          </h3>
+          <div class="space-y-3">
+            <p-select formControlName="managerId" [options]="managers()" optionLabel="name" optionValue="id"
+              placeholder="Seleccionar gerente..." [filter]="true" filterPlaceholder="Buscar gerente..."
+              styleClass="w-full" />
+            @if (managers().length === 0) {
+            <p class="text-xs" style="color: var(--color-text-muted);">
+              No hay empleados tipo "Staff" disponibles todavía para asignar como gerente.
+            </p>
+            }
+            <div class="p-3 rounded-lg border"
+              style="background: rgb(17 212 196 / 0.05); border-color: rgb(17 212 196 / 0.2);">
+              <div class="flex items-start gap-2">
+                <span class="material-symbols-outlined text-lg mt-0.5"
+                  style="color: var(--color-primary);">verified_user</span>
+                <p class="text-xs leading-relaxed" style="color: var(--color-text-muted);">
+                  El gerente asignado podrá gestionar esta sucursal según sus permisos.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Mapa placeholder -->
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="h-40 bg-slate-100 relative flex items-center justify-center">
+            <div class="text-center">
+              <span class="material-symbols-outlined text-4xl text-slate-300">map</span>
+              <p class="text-xs text-slate-400 mt-1">Mapa disponible próximamente</p>
+            </div>
+          </div>
+          <div class="p-4">
+            <h3 class="text-sm font-semibold mb-1">Geolocalización</h3>
+            <p class="text-xs leading-relaxed" style="color: var(--color-text-muted);">
+              El radio de servicio se calculará automáticamente basado en la dirección ingresada.
+            </p>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </form>
+
+  <!-- Footer -->
+  <div class="mt-8 pt-6 border-t border-slate-200 flex items-center justify-between">
+    <p class="text-xs" style="color: var(--color-text-muted);">
+      Los campos marcados con * son obligatorios
+    </p>
+  </div>
+
+</div>

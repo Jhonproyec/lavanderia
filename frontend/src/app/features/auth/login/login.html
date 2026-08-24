@@ -1,0 +1,188 @@
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden bg-slate-50"
+  style="font-family: Inter, sans-serif;">
+
+  <!-- Header -->
+  <header class="flex items-center justify-between px-6 lg:px-20 py-4
+                     border-b border-slate-200 bg-white">
+    <div class="flex items-center gap-3">
+      <span class="material-symbols-outlined text-4xl" style="color:#13b6ec">
+        local_laundry_service
+      </span>
+      <h2 class="text-xl font-bold text-slate-900">Lavandería</h2>
+    </div>
+    <div class="flex items-center gap-6">
+          <!-- <div class="hidden md:flex items-center gap-8">
+            <a href="#" class="text-slate-600 text-sm font-medium hover:text-[#13b6ec] transition-colors no-underline">
+              Características
+            </a>
+            <a href="#" class="text-slate-600 text-sm font-medium hover:text-[#13b6ec] transition-colors no-underline">
+              Precios
+            </a>
+            <a href="#" class="text-slate-600 text-sm font-medium hover:text-[#13b6ec] transition-colors no-underline">
+              Soporte
+            </a>
+          </div> -->
+          <a [routerLink]="['/auth/register']"
+             class="flex items-center justify-center rounded-lg h-10 px-5 text-sm font-bold transition-all no-underline"
+             style="background: rgb(19 182 236 / 0.1); color: #13b6ec;"
+             onmouseover="this.style.background='rgb(19 182 236 / 0.2)'"
+             onmouseout="this.style.background='rgb(19 182 236 / 0.1)'">
+            Registrarse
+          </a>
+        </div> 
+  </header>
+
+  <!-- Main -->
+  <main class="flex flex-1 items-center justify-center p-6 bg-slate-50">
+    <div class="flex w-full overflow-hidden rounded-xl bg-white shadow-xl border border-slate-100"
+      style="max-width: 1000px;">
+
+      <!-- Left: Form -->
+      <div class="flex w-full flex-col p-8 lg:p-16 lg:w-1/2">
+        <div class="mb-5">
+          <h1 class="text-3xl font-bold tracking-tight text-slate-900">
+            Bienvenido
+          </h1>
+          <p class="mt-2 text-slate-500 text-sm">
+            Ingresa tus credenciales para gestionar tu lavandería.
+          </p>
+        </div>
+
+        <!-- Demo hint -->
+        <!-- <div class="mb-6 p-3 rounded-lg border"
+          style="background: rgb(19 182 236 / 0.05); border-color: rgb(19 182 236 / 0.2);">
+          <p class="text-xs font-medium" style="color: #0e8ab3;">
+            🔑 Demo: <strong>super&#64;laundro.app</strong> / <strong>Password1!</strong>
+          </p>
+        </div> -->
+
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6">
+
+          <!-- Email -->
+          <div class="flex flex-col gap-2">
+            <label class="text-sm font-semibold text-slate-700">
+              Correo electrónico
+            </label>
+            <div class="relative">
+              <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
+                mail
+              </span>
+              <input class="input-primary" formControlName="email" type="email" placeholder="admin&#64;admin.com" />
+            </div>
+            @if (form.get('email')?.invalid && form.get('email')?.touched) {
+            <small class="text-red-500 text-xs">Ingresa un correo válido.</small>
+            }
+          </div>
+
+          <!-- Password -->
+          <div class="flex flex-col gap-2">
+            <div class="flex justify-between items-center">
+              <label class="text-sm font-semibold text-slate-700">Contraseña</label>
+              <a href="#" class="text-xs font-medium hover:underline no-underline" style="color: #13b6ec;">
+                ¿Olvidaste tu contraseña?
+              </a>
+            </div>
+            <div class="relative">
+              <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
+                lock
+              </span>
+              <input class="input-primary pr-12" formControlName="password" [type]="showPassword ? 'text' : 'password'"
+                placeholder="••••••••" />
+              <button type="button" (click)="showPassword = !showPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400
+                           hover:text-slate-600 transition-colors bg-transparent border-none
+                           cursor-pointer p-0">
+                <span class="material-symbols-outlined text-lg">
+                  {{ showPassword ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
+            @if (form.get('password')?.invalid && form.get('password')?.touched) {
+            <small class="text-red-500 text-xs">La contraseña es requerida.</small>
+            }
+          </div>
+
+          <!-- Error -->
+          @if (errorMessage) {
+          <p-message severity="error" [text]="errorMessage" styleClass="w-full"  />
+          }
+
+          <!-- Submit -->
+          <button type="submit" [disabled]="loading" class="w-full mt-5 rounded-lg py-3.5 text-white font-bold text-base
+                       transition-all active:scale-[0.98] border-none cursor-pointer"
+            style="background: #13b6ec; box-shadow: 0 4px 15px rgb(19 182 236 / 0.3);"
+            onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+            {{ loading ? 'Ingresando...' : 'Iniciar sesión' }}
+          </button>
+
+        </form>
+
+        <div class="mt-8 text-center">
+          <p class="text-sm text-slate-500">
+            ¿No tienes cuenta?
+            <a [routerLink]="['/auth/register']" class="font-semibold hover:underline no-underline"
+              style="color: #13b6ec;">
+              Regístrate
+            </a>
+          </p>
+        </div>
+      </div>
+
+      <!-- Right: Illustration -->
+      <div class="hidden lg:flex w-1/2 bg-slate-50 border-l border-slate-100
+                      items-center justify-center p-12">
+        <div class="relative w-full max-w-sm">
+
+          <!-- Blur circles -->
+          <div class="absolute -top-20 -right-20 w-64 h-64 rounded-full blur-3xl"
+            style="background: rgb(19 182 236 / 0.05);"></div>
+          <div class="absolute -bottom-20 -left-20 w-64 h-64 rounded-full blur-3xl"
+            style="background: rgb(19 182 236 / 0.05);"></div>
+
+          <div class="relative z-10 flex flex-col items-center text-center space-y-8">
+
+            <!-- Main icon circle -->
+            <div class="w-48 h-48 rounded-full bg-white shadow-2xl flex items-center
+                            justify-center border-4" style="border-color: rgb(19 182 236 / 0.2);">
+              <span class="material-symbols-outlined font-light"
+                style="font-size: 100px; color: rgb(19 182 236 / 0.4);">
+                dry_cleaning
+              </span>
+            </div>
+
+            <!-- Text -->
+            <div class="space-y-4">
+              <h3 class="text-2xl font-bold text-slate-800">Gestión Inteligente</h3>
+              <p class="text-slate-500 leading-relaxed text-sm">
+                Controla órdenes, gestiona personal y escala tu negocio de lavandería
+                con nuestra plataforma integrada.
+              </p>
+            </div>
+
+            <!-- Mini cards -->
+            <div class="grid grid-cols-3 gap-4 w-full pt-4">
+              @for (card of miniCards; track card.label) {
+              <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100
+                                flex flex-col items-center">
+                <span class="material-symbols-outlined mb-2" style="color: #13b6ec;">
+                  {{ card.icon }}
+                </span>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  {{ card.label }}
+                </div>
+              </div>
+              }
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="py-6 text-center text-sm text-slate-500">
+    <p>© 2024 LaundroManager. Todos los derechos reservados.</p>
+  </footer>
+
+</div>

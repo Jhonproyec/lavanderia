@@ -1,0 +1,19 @@
+.input-field {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  color: var(--color-text);
+  outline: none;
+  transition: var(--transition);
+  background: white;
+
+  &::placeholder {
+    color: var(--color-text-light);
+  }
+
+  &:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgb(17 212 196 / 0.15);
+  }
+}

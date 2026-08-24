@@ -1,0 +1,234 @@
+<div class="inventory-root">
+
+  <div class="inventory-header">
+    <div>
+      <h2 class="inventory-title">Inventario</h2>
+      <p class="inventory-subtitle">Control de insumos de bodega</p>
+    </div>
+
+    <div class="view-toggle">
+      <button class="view-toggle-btn" [class.view-toggle-active]="view() === 'products'" (click)="view.set('products')">
+        Productos
+      </button>
+      <button class="view-toggle-btn" [class.view-toggle-active]="view() === 'history'" (click)="view.set('history')">
+        Historial
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       RESUMEN
+  ══════════════════════════════════════ -->
+  <div class="summary-cards">
+    <div class="summary-card">
+      <span class="material-symbols-outlined summary-icon">inventory_2</span>
+      <div>
+        <p class="summary-value">{{ products().length }}</p>
+        <p class="summary-label">Productos totales</p>
+      </div>
+    </div>
+
+    <div class="summary-card" [class.summary-card-warning]="lowStockProducts().length > 0">
+      <span class="material-symbols-outlined summary-icon">warning</span>
+      <div>
+        <p class="summary-value">{{ lowStockProducts().length }}</p>
+        <p class="summary-label">Con stock bajo</p>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <span class="material-symbols-outlined summary-icon">swap_vert</span>
+      <div>
+        <p class="summary-value">{{ movementsToday().length }}</p>
+        <p class="summary-label">Movimientos hoy</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       VISTA: PRODUCTOS
+  ══════════════════════════════════════ -->
+  @if (view() === 'products') {
+  <div class="toolbar">
+    <div class="category-chips">
+      <button class="chip" [class.chip-active]="activeCategoryId() === null" (click)="selectCategory(null)">
+        Todos
+      </button>
+      @for (cat of categories(); track cat.id) {
+      <button
+        class="chip"
+        [class.chip-active]="activeCategoryId() === cat.id"
+        [style.--chip-color]="cat.color"
+        (click)="selectCategory(cat.id)">
+        <span class="chip-dot" [style.background]="cat.color"></span>
+        {{ cat.name }}
+      </button>
+      }
+    </div>
+
+    <div class="search-wrap">
+      <span class="material-symbols-outlined search-icon">search</span>
+      <input
+        class="search-input"
+        type="text"
+        placeholder="Buscar producto..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+      />
+    </div>
+  </div>
+
+  <div class="products-table">
+    <div class="products-table-head">
+      <span>Producto</span>
+      <span>Categoría</span>
+      <span>Stock</span>
+      <span></span>
+    </div>
+
+    @if (filteredProducts().length === 0) {
+    <div class="empty-state">
+      <span class="material-symbols-outlined empty-icon">search_off</span>
+      <p>No se encontraron productos</p>
+    </div>
+    }
+
+    @for (product of filteredProducts(); track product.id) {
+    <div class="product-row" [class.product-row-low]="isLow(product)">
+      <div class="product-name-cell">
+        <p class="product-name">{{ product.name }}</p>
+        @if (isLow(product)) {
+        <span class="low-badge">
+          <span class="material-symbols-outlined">priority_high</span>
+          Stock bajo
+        </span>
+        }
+      </div>
+
+      @if (categoryOf(product); as cat) {
+      <span class="cat-tag" [style.background]="cat.color + '18'" [style.color]="cat.color">
+        {{ cat.name }}
+      </span>
+      } @else {
+      <span class="cat-tag cat-tag-none">Sin categoría</span>
+      }
+
+      <div class="stock-cell">
+        <span class="stock-value">{{ product.stock }}</span>
+        <span class="stock-min">mín. {{ product.minStock }}</span>
+      </div>
+
+      <div class="row-actions">
+        <button class="action-btn action-btn-out" title="Registrar salida" (click)="openMovementModal(product, 'out')">
+          <span class="material-symbols-outlined">remove</span>
+        </button>
+        <button class="action-btn action-btn-in" title="Registrar entrada" (click)="openMovementModal(product, 'in')">
+          <span class="material-symbols-outlined">add</span>
+        </button>
+      </div>
+    </div>
+    }
+  </div>
+  }
+
+  <!-- ══════════════════════════════════════
+       VISTA: HISTORIAL
+  ══════════════════════════════════════ -->
+  @if (view() === 'history') {
+  <div class="history-list">
+    @if (movements().length === 0) {
+    <div class="empty-state">
+      <span class="material-symbols-outlined empty-icon">history</span>
+      <p>Aún no hay movimientos registrados</p>
+    </div>
+    }
+
+    @for (mov of movements(); track mov.id) {
+    <div class="history-row">
+      <div class="history-icon" [class.history-icon-in]="mov.type === 'in'" [class.history-icon-out]="mov.type === 'out'">
+        <span class="material-symbols-outlined">{{ mov.type === 'in' ? 'arrow_downward' : 'arrow_upward' }}</span>
+      </div>
+
+      <div class="history-info">
+        <p class="history-main">
+          <strong>{{ mov.productName }}</strong>
+          {{ mov.type === 'in' ? 'entrada de' : 'salida de' }} {{ mov.quantity }}
+        </p>
+        @if (mov.note) {
+        <p class="history-note">{{ mov.note }}</p>
+        }
+      </div>
+
+      <div class="history-meta">
+        <span class="history-date">{{ mov.date }}</span>
+        <span class="history-user">{{ mov.user }}</span>
+      </div>
+    </div>
+    }
+  </div>
+  }
+
+  <!-- ══════════════════════════════════════
+       MODAL: REGISTRAR MOVIMIENTO
+  ══════════════════════════════════════ -->
+  @if (movementModalProduct(); as product) {
+  <div class="modal-backdrop" (click)="closeMovementModal()">
+    <div class="modal-box modal-box-form" (click)="$event.stopPropagation()">
+
+      <h3 class="modal-title">
+        {{ movementType() === 'in' ? 'Registrar entrada' : 'Registrar salida' }}
+      </h3>
+      <p class="modal-desc">{{ product.name }} · Stock actual: {{ product.stock }}</p>
+
+      <div class="modal-type-toggle">
+        <button
+          class="type-btn type-btn-in"
+          [class.type-btn-active]="movementType() === 'in'"
+          (click)="movementType.set('in')">
+          <span class="material-symbols-outlined">arrow_downward</span>
+          Entrada
+        </button>
+        <button
+          class="type-btn type-btn-out"
+          [class.type-btn-active]="movementType() === 'out'"
+          (click)="movementType.set('out')">
+          <span class="material-symbols-outlined">arrow_upward</span>
+          Salida
+        </button>
+      </div>
+
+      <div class="field-wrap">
+        <label class="field-label">Cantidad</label>
+        <input
+          type="number"
+          min="1"
+          class="field-input"
+          [ngModel]="movementQuantity()"
+          (ngModelChange)="movementQuantity.set($event)"
+        />
+      </div>
+
+      <div class="field-wrap">
+        <label class="field-label">Nota (opcional)</label>
+        <input
+          type="text"
+          class="field-input"
+          placeholder="Ej. Compra semanal, consumo del día..."
+          [ngModel]="movementNote()"
+          (ngModelChange)="movementNote.set($event)"
+        />
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="closeMovementModal()">Cancelar</button>
+        <button class="btn-save" [disabled]="!movementQuantity() || movementQuantity() <= 0" (click)="confirmMovement()">
+          <span class="material-symbols-outlined">check</span>
+          Registrar
+        </button>
+      </div>
+
+    </div>
+  </div>
+  }
+
+</div>

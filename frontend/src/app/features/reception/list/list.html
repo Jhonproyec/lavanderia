@@ -1,0 +1,511 @@
+<div class="orders-page">
+
+  <!-- ═══════════════════════════════════════════════
+       CABECERA
+  ═══════════════════════════════════════════════ -->
+  <div class="orders-header">
+    <div>
+      <nav class="breadcrumb">
+        <span>Recepción</span>
+        <span>/</span>
+        <span class="active">Órdenes</span>
+      </nav>
+      <h1>Órdenes</h1>
+      <p class="subtitle">{{ totalRecords() }} órdenes encontradas</p>
+    </div>
+    <a routerLink="/reception/new" class="btn-new">
+      <span class="material-symbols-outlined">add</span>
+      Nueva orden
+    </a>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       FILTROS
+  ═══════════════════════════════════════════════ -->
+  <div class="filters-bar">
+
+    <!-- Buscador -->
+    <div class="search-wrap">
+      <span class="material-symbols-outlined search-icon">search</span>
+      <input
+        type="text"
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event); resetPage()"
+        placeholder="Buscar por código, cliente o teléfono..."
+        class="search-field" />
+      @if (searchTerm()) {
+      <button class="search-clear" (click)="searchTerm.set(''); resetPage()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+      }
+    </div>
+
+    <!-- Estado -->
+    <p-select
+      [ngModel]="filterStatus()"
+      (ngModelChange)="filterStatus.set($event); resetPage()"
+      [options]="statusOptions"
+      optionLabel="label"
+      optionValue="value"
+      styleClass="filter-select" />
+
+    <!-- Origen -->
+    <p-select
+      [ngModel]="filterSource()"
+      (ngModelChange)="filterSource.set($event); resetPage()"
+      [options]="sourceOptions"
+      optionLabel="label"
+      optionValue="value"
+      styleClass="filter-select" />
+
+    <!-- Prioridad chips -->
+    <div class="priority-chips">
+      <button
+        [class.chip-active]="filterPriority() === 'all'"
+        (click)="filterPriority.set('all'); resetPage()"
+        class="chip">Todas</button>
+      <button
+        [class.chip-active]="filterPriority() === 'high'"
+        (click)="filterPriority.set('high'); resetPage()"
+        class="chip chip-high">
+        <span class="material-symbols-outlined" style="font-size:13px;">bolt</span>
+        Alta
+      </button>
+      <button
+        [class.chip-active]="filterPriority() === 'normal'"
+        (click)="filterPriority.set('normal'); resetPage()"
+        class="chip">Normal</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       CONTENIDO: tabla + panel
+  ═══════════════════════════════════════════════ -->
+  <div class="content-wrap" [class.panel-open]="panelOpen()">
+
+    <!-- ── Tabla ── -->
+    <div class="table-wrap">
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th class="col-code">Orden</th>
+            <th class="col-customer">Cliente</th>
+            <th class="col-source">Origen</th>
+            <th class="col-status">Estado</th>
+            <th class="col-driver">Resp. Recolección</th>
+            <th class="col-driver">Resp. Entrega</th>
+            <th class="col-date">Fecha est.</th>
+            <th class="col-total">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (pagedOrders().length === 0) {
+          <tr>
+            <td colspan="8" class="empty-row">
+              <span class="material-symbols-outlined">search_off</span>
+              <p>No se encontraron órdenes con los filtros aplicados</p>
+            </td>
+          </tr>
+          }
+          @for (order of pagedOrders(); track order.id) {
+          <tr
+            class="order-row"
+            [class.row-selected]="selectedOrder()?.id === order.id"
+            [class.row-overdue]="isOverdue(order)"
+            (click)="selectOrder(order)">
+
+            <!-- Código + prioridad -->
+            <td class="col-code">
+              <div class="code-cell">
+                @if (order.priority === 'high') {
+                <span class="material-symbols-outlined priority-dot">bolt</span>
+                }
+                <span class="code">{{ order.code }}</span>
+              </div>
+              <span class="branch-label">{{ order.branchName }}</span>
+            </td>
+
+            <!-- Cliente -->
+            <td class="col-customer">
+              <div class="customer-cell">
+                <div class="avatar">{{ order.customerName.charAt(0) }}</div>
+                <div>
+                  <p class="customer-name">{{ order.customerName }}</p>
+                  <p class="customer-phone">{{ order.customerPhone }}</p>
+                </div>
+              </div>
+            </td>
+
+            <!-- Origen -->
+            <td class="col-source">
+              @if (order.source === 'whatsapp') {
+              <span class="source-badge source-wa">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                </svg>
+                WhatsApp
+              </span>
+              } @else {
+              <span class="source-badge source-sys">
+                <span class="material-symbols-outlined" style="font-size:12px;">computer</span>
+                Sistema
+              </span>
+              }
+            </td>
+
+            <!-- Estado -->
+            <td class="col-status">
+              <span class="status-badge"
+                [style.color]="statusMeta[order.status].color"
+                [style.background]="statusMeta[order.status].bg">
+                <span class="material-symbols-outlined" style="font-size:13px;">
+                  {{ statusMeta[order.status].icon }}
+                </span>
+                {{ statusMeta[order.status].label }}
+              </span>
+              @if (isOverdue(order)) {
+              <span class="overdue-tag">
+                <span class="material-symbols-outlined" style="font-size:11px;">warning</span>
+                Atrasada
+              </span>
+              }
+            </td>
+
+            <!-- Responsable Recolección -->
+            <td class="col-driver" (click)="$event.stopPropagation()">
+              @if (order.hasPickup) {
+                @if (getDriver(order.pickupDriverId); as driver) {
+                  <!-- Motorista asignado → chip editable -->
+                  <div class="driver-assigned">
+                    <div class="driver-avatar" [style.background]="driver.avatarColor">
+                      {{ driver.name.charAt(0) }}
+                    </div>
+                    <span class="driver-name">{{ driver.name }}</span>
+                    <button class="driver-edit-btn"
+                      (click)="assigningPickupOrderId.set(assigningPickupOrderId() === order.id ? null : order.id)"
+                      title="Cambiar motorista">
+                      <span class="material-symbols-outlined" style="font-size:14px;">edit</span>
+                    </button>
+                  </div>
+                  @if (assigningPickupOrderId() === order.id) {
+                  <div class="driver-select-wrap" (click)="$event.stopPropagation()">
+                    <p-select
+                      [ngModel]="order.pickupDriverId"
+                      (ngModelChange)="assignPickupDriver(order.id, $event)"
+                      [options]="driverOptions()"
+                      optionLabel="label"
+                      optionValue="value"
+                      [filter]="true"
+                      filterPlaceholder="Buscar motorista..."
+                      placeholder="Seleccionar motorista"
+                      styleClass="driver-select"
+                      appendTo="body" />
+                  </div>
+                  }
+                } @else {
+                  <!-- Sin motorista → select directo -->
+                  @if (assigningPickupOrderId() === order.id) {
+                  <div class="driver-select-wrap" (click)="$event.stopPropagation()">
+                    <p-select
+                      [ngModel]="order.pickupDriverId"
+                      (ngModelChange)="assignPickupDriver(order.id, $event)"
+                      [options]="driverOptions()"
+                      optionLabel="label"
+                      optionValue="value"
+                      [filter]="true"
+                      filterPlaceholder="Buscar motorista..."
+                      placeholder="Seleccionar motorista"
+                      styleClass="driver-select"
+                      appendTo="body" />
+                  </div>
+                  } @else {
+                  <button class="assign-btn"
+                    (click)="assigningPickupOrderId.set(order.id)">
+                    <span class="material-symbols-outlined" style="font-size:14px;">person_add</span>
+                    Asignar
+                  </button>
+                  }
+                }
+              } @else {
+              <span class="no-service">—</span>
+              }
+            </td>
+
+            <!-- Responsable Entrega -->
+            <td class="col-driver" (click)="$event.stopPropagation()">
+              @if (order.hasDelivery) {
+                @if (getDriver(order.deliveryDriverId); as driver) {
+                  <div class="driver-assigned">
+                    <div class="driver-avatar" [style.background]="driver.avatarColor">
+                      {{ driver.name.charAt(0) }}
+                    </div>
+                    <span class="driver-name">{{ driver.name }}</span>
+                    <button class="driver-edit-btn"
+                      (click)="assigningDeliveryOrderId.set(assigningDeliveryOrderId() === order.id ? null : order.id)"
+                      title="Cambiar motorista">
+                      <span class="material-symbols-outlined" style="font-size:14px;">edit</span>
+                    </button>
+                  </div>
+                  @if (assigningDeliveryOrderId() === order.id) {
+                  <div class="driver-select-wrap" (click)="$event.stopPropagation()">
+                    <p-select
+                      [ngModel]="order.deliveryDriverId"
+                      (ngModelChange)="assignDeliveryDriver(order.id, $event)"
+                      [options]="driverOptions()"
+                      optionLabel="label"
+                      optionValue="value"
+                      [filter]="true"
+                      filterPlaceholder="Buscar motorista..."
+                      placeholder="Seleccionar motorista"
+                      styleClass="driver-select"
+                      appendTo="body" />
+                  </div>
+                  }
+                } @else {
+                  @if (assigningDeliveryOrderId() === order.id) {
+                  <div class="driver-select-wrap" (click)="$event.stopPropagation()">
+                    <p-select
+                      [ngModel]="order.deliveryDriverId"
+                      (ngModelChange)="assignDeliveryDriver(order.id, $event)"
+                      [options]="driverOptions()"
+                      optionLabel="label"
+                      optionValue="value"
+                      [filter]="true"
+                      filterPlaceholder="Buscar motorista..."
+                      placeholder="Seleccionar motorista"
+                      styleClass="driver-select"
+                      appendTo="body" />
+                  </div>
+                  } @else {
+                  <button class="assign-btn"
+                    (click)="assigningDeliveryOrderId.set(order.id)">
+                    <span class="material-symbols-outlined" style="font-size:14px;">person_add</span>
+                    Asignar
+                  </button>
+                  }
+                }
+              } @else {
+              <span class="no-service">—</span>
+              }
+            </td>
+
+            <!-- Fecha estimada -->
+            <td class="col-date">
+              <span class="date-main" [class.date-overdue]="isOverdue(order)">
+                {{ formatDate(order.estimatedDate) }}
+              </span>
+            </td>
+
+            <!-- Total -->
+            <td class="col-total">
+              <span class="total-amount">Q{{ order.total.toFixed(2) }}</span>
+            </td>
+
+          </tr>
+          }
+        </tbody>
+      </table>
+
+      <!-- Paginación -->
+      <div class="pagination-wrap">
+        <p-paginator
+          [first]="pageFirst()"
+          [rows]="pageSize()"
+          [totalRecords]="totalRecords()"
+          [rowsPerPageOptions]="[10, 20, 50]"
+          (onPageChange)="onPageChange($event)"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first}–{last} de {totalRecords} órdenes" />
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         PANEL LATERAL
+    ══════════════════════════════════════════════ -->
+    @if (panelOpen() && selectedOrder()) {
+    <aside class="detail-panel" [class.panel-visible]="panelOpen()">
+
+      <!-- Encabezado del panel -->
+      <div class="panel-header">
+        <div>
+          <div class="panel-code-row">
+            @if (selectedOrder()!.priority === 'high') {
+            <span class="material-symbols-outlined" style="color:#f59e0b; font-size:18px;">bolt</span>
+            }
+            <span class="panel-code">{{ selectedOrder()!.code }}</span>
+            <span class="status-badge"
+              [style.color]="statusMeta[selectedOrder()!.status].color"
+              [style.background]="statusMeta[selectedOrder()!.status].bg">
+              {{ statusMeta[selectedOrder()!.status].label }}
+            </span>
+          </div>
+          <p class="panel-branch">{{ selectedOrder()!.branchName }}</p>
+        </div>
+        <button class="panel-close" (click)="closePanel()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="panel-body">
+
+        <!-- Cliente -->
+        <section class="panel-section">
+          <h4 class="panel-section-title">
+            <span class="material-symbols-outlined">person</span>
+            Cliente
+          </h4>
+          <div class="panel-customer">
+            <div class="panel-avatar">{{ selectedOrder()!.customerName.charAt(0) }}</div>
+            <div>
+              <p class="fw-bold">{{ selectedOrder()!.customerName }}</p>
+              <p class="text-muted">{{ selectedOrder()!.customerPhone }}</p>
+            </div>
+          </div>
+          <!-- Origen -->
+          <div class="panel-meta-row">
+            <span class="meta-label">Origen</span>
+            @if (selectedOrder()!.source === 'whatsapp') {
+            <span class="source-badge source-wa">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+              </svg>
+              WhatsApp Business
+            </span>
+            } @else {
+            <span class="source-badge source-sys">
+              <span class="material-symbols-outlined" style="font-size:11px;">computer</span>
+              Sistema
+            </span>
+            }
+          </div>
+          <div class="panel-meta-row">
+            <span class="meta-label">Ingresada</span>
+            <span>{{ formatDate(selectedOrder()!.createdAt) }} · {{ formatTime(selectedOrder()!.createdAt) }}</span>
+          </div>
+          <div class="panel-meta-row">
+            <span class="meta-label">Fecha est.</span>
+            <span [class.text-danger]="isOverdue(selectedOrder()!)">
+              {{ formatDate(selectedOrder()!.estimatedDate) }}
+              @if (isOverdue(selectedOrder()!)) { <span class="overdue-tag">Atrasada</span> }
+            </span>
+          </div>
+        </section>
+
+        <!-- Flujo de estado -->
+        <section class="panel-section">
+          <h4 class="panel-section-title">
+            <span class="material-symbols-outlined">timeline</span>
+            Progreso
+          </h4>
+          <div class="status-flow">
+            @for (step of getStatusFlow(selectedOrder()!); track step.key) {
+            <div class="flow-step" [class.step-done]="step.done" [class.step-current]="step.current">
+              <div class="step-dot">
+                @if (step.done) {
+                <span class="material-symbols-outlined" style="font-size:12px;">check</span>
+                } @else if (step.current) {
+                <span class="step-pulse"></span>
+                }
+              </div>
+              <span class="step-label">{{ step.label }}</span>
+            </div>
+            }
+          </div>
+        </section>
+
+        <!-- Motoristas -->
+        <section class="panel-section">
+          <h4 class="panel-section-title">
+            <span class="material-symbols-outlined">two_wheeler</span>
+            Motoristas
+          </h4>
+
+          <!-- Recolección -->
+          @if (selectedOrder()!.hasPickup) {
+          <div class="panel-driver-row">
+            <span class="driver-role-label">
+              <span class="material-symbols-outlined" style="font-size:14px;">local_shipping</span>
+              Recolección
+            </span>
+            @if (selectedOrderDrivers().pickup; as driver) {
+            <div class="panel-driver-chip">
+              <div class="driver-avatar" [style.background]="driver.avatarColor">{{ driver.name.charAt(0) }}</div>
+              <span>{{ driver.name }}</span>
+            </div>
+            } @else {
+            <span class="text-muted text-xs">Sin asignar</span>
+            }
+          </div>
+          @if (selectedOrder()!.pickupAddress) {
+          <p class="panel-address">
+            <span class="material-symbols-outlined" style="font-size:13px;">location_on</span>
+            {{ selectedOrder()!.pickupAddress }}
+          </p>
+          }
+          }
+
+          <!-- Entrega -->
+          @if (selectedOrder()!.hasDelivery) {
+          <div class="panel-driver-row" [class.mt-3]="selectedOrder()!.hasPickup">
+            <span class="driver-role-label">
+              <span class="material-symbols-outlined" style="font-size:14px;">home</span>
+              Entrega
+            </span>
+            @if (selectedOrderDrivers().delivery; as driver) {
+            <div class="panel-driver-chip">
+              <div class="driver-avatar" [style.background]="driver.avatarColor">{{ driver.name.charAt(0) }}</div>
+              <span>{{ driver.name }}</span>
+            </div>
+            } @else {
+            <span class="text-muted text-xs">Sin asignar</span>
+            }
+          </div>
+          @if (selectedOrder()!.deliveryAddress) {
+          <p class="panel-address">
+            <span class="material-symbols-outlined" style="font-size:13px;">location_on</span>
+            {{ selectedOrder()!.deliveryAddress }}
+          </p>
+          }
+          }
+
+          @if (!selectedOrder()!.hasPickup && !selectedOrder()!.hasDelivery) {
+          <p class="text-muted text-xs">Orden sin servicio de recolección ni entrega.</p>
+          }
+        </section>
+
+        <!-- Artículos -->
+        <section class="panel-section">
+          <h4 class="panel-section-title">
+            <span class="material-symbols-outlined">checkroom</span>
+            Artículos
+          </h4>
+          <div class="panel-items">
+            @for (item of selectedOrder()!.items; track item.serviceName) {
+            <div class="panel-item-row">
+              <span>{{ item.serviceName }} × {{ item.quantity }}</span>
+              <span class="fw-bold">Q{{ item.subtotal.toFixed(2) }}</span>
+            </div>
+            }
+            <div class="panel-total-row">
+              <span class="fw-bold">Total</span>
+              <span class="panel-total">Q{{ selectedOrder()!.total.toFixed(2) }}</span>
+            </div>
+          </div>
+        </section>
+
+        @if (selectedOrder()!.notes) {
+        <section class="panel-section">
+          <h4 class="panel-section-title">
+            <span class="material-symbols-outlined">notes</span>
+            Notas
+          </h4>
+          <p class="panel-notes">{{ selectedOrder()!.notes }}</p>
+        </section>
+        }
+
+      </div>
+    </aside>
+    }
+
+  </div><!-- /content-wrap -->
+</div>

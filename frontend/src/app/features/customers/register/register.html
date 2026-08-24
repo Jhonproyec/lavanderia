@@ -1,0 +1,366 @@
+<div class="form-page">
+
+    <!-- ══════════════════════════════════════
+       CABECERA
+  ══════════════════════════════════════ -->
+    <div class="page-header">
+        <div class="header-left">
+            <a routerLink="/customers" class="back-btn">
+                <span class="material-symbols-outlined">arrow_back</span>
+            </a>
+            <div>
+                <nav class="breadcrumb">
+                    <a routerLink="/customers" class="bc-link">Clientes</a>
+                    <span>/</span>
+                    <span class="bc-active">{{ pageTitle() }}</span>
+                </nav>
+                <h1>{{ pageTitle() }}</h1>
+            </div>
+        </div>
+
+        <!-- Botones de acción (desktop) -->
+        <div class="header-actions">
+            <button type="button" class="btn-cancel" (click)="cancel()">
+                Cancelar
+            </button>
+            <button type="button" class="btn-save" (click)="save()" [disabled]="isSaving()">
+                @if (isSaving()) {
+                <span class="material-symbols-outlined spinning">progress_activity</span>
+                Guardando...
+                } @else if (saveSuccess()) {
+                <span class="material-symbols-outlined">check_circle</span>
+                ¡Guardado!
+                } @else {
+                <span class="material-symbols-outlined">save</span>
+                {{ isEditMode() ? 'Guardar cambios' : 'Crear cliente' }}
+                }
+            </button>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+       CONTENIDO
+  ══════════════════════════════════════ -->
+    <div class="form-layout">
+
+        <!-- Columna principal -->
+        <div class="form-main">
+
+            <!-- ── Datos personales ── -->
+            <section class="form-card">
+                <div class="card-header">
+                    <span class="material-symbols-outlined card-icon" style="color: var(--color-primary);">
+                        person
+                    </span>
+                    <h2 class="card-title">Datos personales</h2>
+                </div>
+
+                <div class="fields-grid">
+
+                    <!-- Nombre -->
+                    <div class="field-wrap field-full">
+                        <label class="field-label">
+                            Nombre completo <span class="required">*</span>
+                        </label>
+                        <input type="text" [ngModel]="form().name" (ngModelChange)="updateField('name', $event)"
+                            placeholder="Ej. María García López" class="field-input"
+                            [class.field-error]="errors().name" />
+                        @if (errors().name) {
+                        <p class="error-msg">
+                            <span class="material-symbols-outlined" style="font-size:14px;">error</span>
+                            {{ errors().name }}
+                        </p>
+                        }
+                    </div>
+
+                    <!-- Teléfono -->
+                    <div class="field-wrap">
+                        <label class="field-label">
+                            Teléfono <span class="required">*</span>
+                        </label>
+                        <div class="input-icon-wrap">
+                            <span class="input-icon material-symbols-outlined">phone</span>
+                            <input type="tel" [ngModel]="form().phone" (ngModelChange)="updateField('phone', $event)"
+                                placeholder="5555-0000" class="field-input input-with-icon"
+                                [class.field-error]="errors().phone" />
+                        </div>
+                        @if (errors().phone) {
+                        <p class="error-msg">
+                            <span class="material-symbols-outlined" style="font-size:14px;">error</span>
+                            {{ errors().phone }}
+                        </p>
+                        }
+                    </div>
+
+                    <!-- Email -->
+                    <div class="field-wrap">
+                        <label class="field-label">Correo electrónico</label>
+                        <div class="input-icon-wrap">
+                            <span class="input-icon material-symbols-outlined">mail</span>
+                            <input type="email" [ngModel]="form().email" (ngModelChange)="updateField('email', $event)"
+                                placeholder="correo@ejemplo.com" class="field-input input-with-icon"
+                                [class.field-error]="errors().email" />
+                        </div>
+                        @if (errors().email) {
+                        <p class="error-msg">
+                            <span class="material-symbols-outlined" style="font-size:14px;">error</span>
+                            {{ errors().email }}
+                        </p>
+                        }
+                    </div>
+
+                    <!-- Dirección -->
+                    <div class="field-wrap field-full">
+                        <label class="field-label">Dirección</label>
+                        <div class="input-icon-wrap">
+                            <span class="input-icon material-symbols-outlined">location_on</span>
+                            <input type="text" [ngModel]="form().address"
+                                (ngModelChange)="updateField('address', $event)"
+                                placeholder="Calle, número, zona, ciudad..." class="field-input input-with-icon" />
+                        </div>
+                    </div>
+
+                    <!-- Notas -->
+                    <div class="field-wrap field-full">
+                        <label class="field-label">Notas internas</label>
+                        <textarea [ngModel]="form().notes" (ngModelChange)="updateField('notes', $event)" rows="3"
+                            placeholder="Preferencias, observaciones especiales para el personal..."
+                            class="field-input field-textarea"></textarea>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- ── Descuentos ── -->
+            <section class="form-card">
+                <div class="card-header">
+                    <span class="material-symbols-outlined card-icon" style="color: #6366f1;">
+                        local_offer
+                    </span>
+                    <h2 class="card-title">Descuentos</h2>
+                </div>
+
+                <!-- Descuento global -->
+                <div class="discount-global-wrap"
+                    [class.dgw-active]="form().globalDiscountActive && form().globalDiscount > 0">
+
+                    <div class="dgw-header">
+                        <div class="dgw-title-group">
+                            <span class="dgw-title">Descuento global</span>
+                            <span class="dgw-desc">Se aplica automáticamente a todos los servicios del cliente</span>
+                        </div>
+                        <p-toggleswitch [ngModel]="form().globalDiscountActive"
+                            (ngModelChange)="updateField('globalDiscountActive', $event)"
+                            [disabled]="form().globalDiscount === 0" />
+                    </div>
+
+                    <div class="dgw-input-row">
+                        <div class="pct-input-wrap">
+                            <input type="number" [ngModel]="form().globalDiscount"
+                                (ngModelChange)="onGlobalDiscountChange($event)" min="0" max="100" placeholder="0"
+                                class="pct-input" />
+                            <span class="pct-symbol">%</span>
+                        </div>
+                        @if (form().globalDiscount > 0 && form().globalDiscountActive) {
+                        <div class="discount-preview">
+                            <span class="material-symbols-outlined"
+                                style="font-size:15px; color:#10b981;">check_circle</span>
+                            Descuento activo — el cliente pagará
+                            <strong>{{ 100 - form().globalDiscount }}%</strong> del precio normal
+                        </div>
+                        } @else if (form().globalDiscount > 0 && !form().globalDiscountActive) {
+                        <div class="discount-preview preview-paused">
+                            <span class="material-symbols-outlined" style="font-size:15px;">pause_circle</span>
+                            Descuento configurado pero pausado
+                        </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Descuentos por servicio -->
+                <div class="service-discounts-section">
+                    <div class="sds-header">
+                        <span class="sds-title">Descuentos por servicio</span>
+                        <span class="sds-desc">
+                            Sobreescriben el descuento global para servicios específicos
+                        </span>
+                    </div>
+
+                    <!-- Lista de descuentos configurados -->
+                    @if (form().serviceDiscounts.length > 0) {
+                    <div class="sd-list">
+                        @for (sd of form().serviceDiscounts; track sd.serviceId) {
+                        <div class="sd-row" [class.sd-row-inactive]="!sd.active">
+
+                            <div class="sd-service-name">
+                                <span class="material-symbols-outlined"
+                                    style="font-size:16px; color: var(--color-text-muted);">
+                                    dry_cleaning
+                                </span>
+                                {{ sd.serviceName }}
+                            </div>
+
+                            <!-- Porcentaje editable -->
+                            <div class="sd-pct-wrap">
+                                <input type="number" [ngModel]="sd.discount"
+                                    (ngModelChange)="updateServiceDiscount(sd.serviceId, 'discount', +$event)" min="0"
+                                    max="100" class="sd-pct-input" />
+                                <span class="pct-symbol-sm">%</span>
+                            </div>
+
+                            <!-- Toggle activo/pausado -->
+                            <div class="sd-toggle-wrap">
+                                <p-toggleswitch [ngModel]="sd.active"
+                                    (ngModelChange)="updateServiceDiscount(sd.serviceId, 'active', $event)" />
+                                <span class="sd-status-label">
+                                    {{ sd.active ? 'Activo' : 'Pausado' }}
+                                </span>
+                            </div>
+
+                            <!-- Eliminar -->
+                            <button type="button" class="sd-remove-btn" (click)="removeServiceDiscount(sd.serviceId)"
+                                title="Eliminar descuento">
+                                <span class="material-symbols-outlined">delete</span>
+                            </button>
+
+                        </div>
+                        }
+                    </div>
+                    }
+
+                    <!-- Agregar nuevo descuento por servicio -->
+                    @if (availableServices().length > 0) {
+                    <div class="add-sd-row">
+                        <!-- Select de servicio (nativo, sin PrimeNG para mantenerlo compacto) -->
+                        <p-select [ngModel]="selectedServiceId()"
+                            (ngModelChange)="selectedServiceId.set($event ? +$event : null)"
+                            [options]="availableServicesOptions()" optionLabel="label" optionValue="value"
+                            [filter]="true" filterPlaceholder="Buscar servicio..." placeholder="Seleccionar servicio..."
+                            styleClass="sd-service-select-p" appendTo="body" />
+
+                        <div class="sd-pct-wrap">
+                            <input type="number" [ngModel]="newDiscountPct()"
+                                (ngModelChange)="newDiscountPct.set($event)" min="0" max="100" placeholder="0"
+                                class="sd-pct-input" />
+                            <span class="pct-symbol-sm">%</span>
+                        </div>
+
+                        <button type="button" class="btn-add-sd" (click)="addServiceDiscount()"
+                            [disabled]="!selectedServiceId() || newDiscountPct() === 0">
+                            <span class="material-symbols-outlined">add</span>
+                            Agregar
+                        </button>
+                    </div>
+                    } @else {
+                    <p class="all-services-configured">
+                        <span class="material-symbols-outlined" style="font-size:15px;">check_circle</span>
+                        Todos los servicios tienen descuento configurado
+                    </p>
+                    }
+                </div>
+
+            </section>
+
+        </div>
+
+        <!-- Columna lateral -->
+        <aside class="form-aside">
+
+            <!-- Estado VIP -->
+            <div class="aside-card">
+                <div class="card-header">
+                    <span class="material-symbols-outlined card-icon" style="color: #f59e0b;">star</span>
+                    <h2 class="card-title">Estado VIP</h2>
+                </div>
+
+                <div class="vip-toggle-wrap" [class.vip-active]="form().isVip">
+                    <div class="vip-info">
+                        <p class="vip-label">{{ form().isVip ? 'Cliente VIP' : 'Cliente regular' }}</p>
+                        <p class="vip-desc">
+                            {{ form().isVip
+                            ? 'Se muestra con badge especial en recepción'
+                            : 'Activar para marcar como cliente preferente' }}
+                        </p>
+                    </div>
+                    <p-toggleswitch [ngModel]="form().isVip" (ngModelChange)="updateField('isVip', $event)" />
+                </div>
+
+                @if (form().isVip) {
+                <div class="vip-preview">
+                    <div class="vip-preview-avatar">
+                        {{ form().name ? form().name.charAt(0).toUpperCase() : '?' }}
+                    </div>
+                    <div>
+                        <div class="vip-preview-name-row">
+                            <span class="vip-preview-name">{{ form().name || 'Nombre del cliente' }}</span>
+                            <span class="vip-badge">★ VIP</span>
+                        </div>
+                        <span class="vip-preview-sub">Así se verá en recepción</span>
+                    </div>
+                </div>
+                }
+            </div>
+
+            <!-- Resumen de descuentos -->
+            @if (form().globalDiscount > 0 || form().serviceDiscounts.length > 0) {
+            <div class="aside-card">
+                <div class="card-header">
+                    <span class="material-symbols-outlined card-icon" style="color: #10b981;">
+                        summarize
+                    </span>
+                    <h2 class="card-title">Resumen de descuentos</h2>
+                </div>
+
+                <div class="summary-list">
+                    @if (form().globalDiscount > 0) {
+                    <div class="summary-row">
+                        <span class="summary-label">Global</span>
+                        <div class="summary-right">
+                            <span class="summary-pct">{{ form().globalDiscount }}%</span>
+                            @if (form().globalDiscountActive) {
+                            <span class="summary-pill pill-on">Activo</span>
+                            } @else {
+                            <span class="summary-pill pill-off">Pausado</span>
+                            }
+                        </div>
+                    </div>
+                    }
+                    @for (sd of form().serviceDiscounts; track sd.serviceId) {
+                    <div class="summary-row" [class.summary-inactive]="!sd.active">
+                        <span class="summary-label">{{ sd.serviceName }}</span>
+                        <div class="summary-right">
+                            <span class="summary-pct">{{ sd.discount }}%</span>
+                            @if (sd.active) {
+                            <span class="summary-pill pill-on">Activo</span>
+                            } @else {
+                            <span class="summary-pill pill-off">Pausado</span>
+                            }
+                        </div>
+                    </div>
+                    }
+                </div>
+            </div>
+            }
+
+            <!-- Botones móvil (al final del formulario) -->
+            <div class="mobile-actions">
+                <button type="button" class="btn-cancel" (click)="cancel()">
+                    Cancelar
+                </button>
+                <button type="button" class="btn-save" (click)="save()" [disabled]="isSaving()">
+                    @if (isSaving()) {
+                    <span class="material-symbols-outlined spinning">progress_activity</span>
+                    Guardando...
+                    } @else if (saveSuccess()) {
+                    <span class="material-symbols-outlined">check_circle</span>
+                    ¡Guardado!
+                    } @else {
+                    <span class="material-symbols-outlined">save</span>
+                    {{ isEditMode() ? 'Guardar cambios' : 'Crear cliente' }}
+                    }
+                </button>
+            </div>
+
+        </aside>
+    </div>
+</div>

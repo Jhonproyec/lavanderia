@@ -1,0 +1,656 @@
+@use 'sass:color';
+// ── Variables (hereda de styles.scss global) ──────────────────────────────
+$primary:    #11d4c4;
+$primary-10: rgb(17 212 196 / 0.08);
+$border:     #e2e8f0;
+$surface:    #f8fafc;
+$text:       #1e293b;
+$muted:      #94a3b8;
+$danger:     #ef4444;
+$wa-green:   #25d366;
+
+// ── Layout página ─────────────────────────────────────────────────────────
+.orders-page {
+  padding: 2rem;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+// ── Cabecera ──────────────────────────────────────────────────────────────
+.orders-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+
+  h1 { font-size: 1.5rem; font-weight: 700; margin: 0; }
+  .subtitle { font-size: 0.8125rem; color: $muted; margin: 0.2rem 0 0; }
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: $muted;
+  margin-bottom: 0.25rem;
+  .active { color: $text; font-weight: 500; }
+}
+
+.btn-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 1rem;
+  background: var(--color-primary, $primary);
+  color: #fff;
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity .15s;
+  &:hover { opacity: .88; }
+  .material-symbols-outlined { font-size: 18px; }
+}
+
+// ── Barra de filtros ──────────────────────────────────────────────────────
+.filters-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid $border;
+  border-radius: 0.875rem;
+  padding: 0.875rem 1rem;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.04);
+}
+
+.search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+.search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: $muted;
+  pointer-events: none;
+}
+.search-field {
+  width: 100%;
+  padding: 0.5rem 2.25rem 0.5rem 2.25rem;
+  border: 1px solid $border;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  outline: none;
+  background: $surface;
+  font-family: var(--font-family);
+  color: $text;
+  &:focus { border-color: $primary; background: #fff; }
+}
+.search-clear {
+  position: absolute;
+  right: 0.625rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: $muted;
+  padding: 0.125rem;
+  display: flex;
+  .material-symbols-outlined { font-size: 16px; }
+  &:hover { color: $danger; }
+}
+
+:host ::ng-deep .filter-select {
+  min-width: 170px;
+  .p-select { border-radius: 0.5rem; font-size: 0.8125rem; border-color: $border; }
+}
+
+.priority-chips {
+  display: flex;
+  gap: 0.375rem;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 2rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border: 1px solid $border;
+  background: #fff;
+  color: $text;
+  cursor: pointer;
+  transition: all .15s;
+  &:hover { border-color: $primary; color: $primary; }
+  &.chip-active {
+    background: $primary-10;
+    border-color: $primary;
+color: color.adjust($primary, $lightness: -8%);
+  }
+  &.chip-high .material-symbols-outlined { color: #f59e0b; }
+}
+
+// ── Contenedor tabla + panel ──────────────────────────────────────────────
+.content-wrap {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  transition: grid-template-columns .3s ease;
+  min-height: 0;
+
+  &.panel-open {
+    grid-template-columns: 1fr 340px;
+  }
+}
+
+// ── Tabla ─────────────────────────────────────────────────────────────────
+.table-wrap {
+  background: #fff;
+  border: 1px solid $border;
+  border-radius: 0.875rem;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.04);
+  display: flex;
+  flex-direction: column;
+}
+
+.orders-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+
+  thead tr {
+    border-bottom: 1px solid $border;
+    background: $surface;
+  }
+
+  th {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: $muted;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.75rem 1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid rgb(226 232 240 / 0.6);
+  }
+}
+
+// Anchos de columnas
+.col-code     { width: 130px; }
+.col-customer { min-width: 160px; }
+.col-source   { width: 130px; }
+.col-status   { width: 180px; }
+.col-driver   { width: 190px; }
+.col-date     { width: 90px; }
+.col-total    { width: 90px; text-align: right; }
+
+.order-row {
+  cursor: pointer;
+  transition: background .12s;
+
+  &:hover    { background: $surface; }
+  &.row-selected { background: $primary-10 !important; }
+  &.row-overdue  { border-left: 3px solid $danger; }
+}
+
+.empty-row {
+  text-align: center;
+  padding: 3rem !important;
+  color: $muted;
+  .material-symbols-outlined { font-size: 40px; display: block; margin-bottom: 0.5rem; opacity: .4; }
+  p { margin: 0; font-size: 0.875rem; }
+}
+
+// ── Celdas específicas ────────────────────────────────────────────────────
+.code-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.code {
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+}
+.priority-dot { font-size: 16px; color: #f59e0b; }
+.branch-label {
+  display: block;
+  font-size: 0.6875rem;
+  color: $muted;
+  margin-top: 0.125rem;
+}
+
+.customer-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-primary, $primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.customer-name  { font-weight: 500; margin: 0; line-height: 1.3; }
+.customer-phone { font-size: 0.75rem; color: $muted; margin: 0; }
+
+// Badges origen
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 2rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.source-wa  { background: rgb(37 211 102 / 0.1); color: #16a34a; }
+.source-sys { background: rgb(100 116 139 / 0.1); color: #475569; }
+
+// Badge estado
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 2rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.overdue-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: 0.375rem;
+  padding: 0.15rem 0.5rem;
+  background: rgb(239 68 68 / 0.08);
+  color: $danger;
+  border-radius: 2rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+// Celdas de motorista
+.driver-assigned {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.driver-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.6875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.driver-name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 90px;
+}
+.driver-edit-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: $muted;
+  padding: 0.125rem;
+  display: flex;
+  border-radius: 4px;
+  transition: all .12s;
+  &:hover { color: var(--color-primary, $primary); background: $primary-10; }
+}
+
+.driver-select-wrap {
+  margin-top: 0.375rem;
+}
+:host ::ng-deep .driver-select {
+  width: 100%;
+  .p-select { border-radius: 0.5rem; font-size: 0.75rem; }
+}
+
+.assign-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.625rem;
+  border: 1px dashed $border;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: $muted;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .15s;
+  font-family: var(--font-family);
+  &:hover {
+    border-color: var(--color-primary, $primary);
+    color: var(--color-primary, $primary);
+    background: $primary-10;
+  }
+}
+
+.no-service { color: $muted; font-size: 1rem; }
+
+.date-main  { font-size: 0.8125rem; }
+.date-overdue { color: $danger; font-weight: 600; }
+
+.total-amount {
+  font-weight: 700;
+  color: var(--color-primary, $primary);
+}
+
+// ── Paginación ────────────────────────────────────────────────────────────
+.pagination-wrap {
+  padding: 0.5rem 0.5rem 0.5rem;
+  border-top: 1px solid $border;
+  background: $surface;
+
+  :host ::ng-deep .p-paginator {
+    background: transparent;
+    border: none;
+    padding: 0.375rem;
+    font-size: 0.8125rem;
+  }
+}
+
+// ── Panel lateral ─────────────────────────────────────────────────────────
+.detail-panel {
+  background: #fff;
+  border: 1px solid $border;
+  border-radius: 0.875rem;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.04);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: calc(100vh - 10rem);
+  position: sticky;
+  top: 1.5rem;
+  opacity: 0;
+  transform: translateX(12px);
+  transition: opacity .25s ease, transform .25s ease;
+
+  &.panel-visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.125rem;
+  border-bottom: 1px solid $border;
+  background: $surface;
+  flex-shrink: 0;
+}
+.panel-code-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.panel-code {
+  font-weight: 700;
+  font-size: 0.9375rem;
+  letter-spacing: 0.02em;
+}
+.panel-branch {
+  font-size: 0.75rem;
+  color: $muted;
+  margin: 0.25rem 0 0;
+}
+.panel-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: $muted;
+  padding: 0.25rem;
+  display: flex;
+  border-radius: 6px;
+  flex-shrink: 0;
+  .material-symbols-outlined { font-size: 20px; }
+  &:hover { background: $border; color: $text; }
+}
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 1.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.panel-section {}
+.panel-section-title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: $muted;
+  margin: 0 0 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  .material-symbols-outlined { font-size: 15px; }
+}
+
+.panel-customer {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.panel-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--color-primary, $primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.panel-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid rgb(226 232 240 / 0.5);
+  &:last-child { border-bottom: none; }
+}
+.meta-label { color: $muted; font-size: 0.75rem; }
+
+// Flujo de estados en panel
+.status-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.flow-step {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.375rem 0;
+  position: relative;
+
+  &:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: calc(50% + 10px);
+    width: 1px;
+    height: calc(100% - 8px);
+    background: $border;
+  }
+  &.step-done::before { background: var(--color-primary, $primary); }
+}
+.step-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid $border;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  z-index: 1;
+
+  .flow-step.step-done & {
+    background: var(--color-primary, $primary);
+    border-color: var(--color-primary, $primary);
+    color: #fff;
+  }
+  .flow-step.step-current & {
+    border-color: var(--color-primary, $primary);
+    background: $primary-10;
+  }
+}
+.step-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-primary, $primary);
+  animation: pulse-dot 1.5s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: .5; transform: scale(0.7); }
+}
+.step-label {
+  font-size: 0.8125rem;
+  color: $text;
+  .flow-step.step-done &    { color: $muted; text-decoration: line-through; }
+  .flow-step.step-current & { font-weight: 600; color: var(--color-primary, $primary); }
+}
+
+// Motoristas en panel
+.panel-driver-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+}
+.driver-role-label {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: $muted;
+  .material-symbols-outlined { color: $muted; }
+}
+.panel-driver-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.panel-address {
+  font-size: 0.75rem;
+  color: $muted;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin: 0.125rem 0 0 1.375rem;
+  .material-symbols-outlined { flex-shrink: 0; margin-top: 1px; }
+}
+.mt-3 { margin-top: 0.75rem; }
+
+// Artículos en panel
+.panel-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid $border;
+  border-radius: 0.625rem;
+  overflow: hidden;
+}
+.panel-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  border-bottom: 1px solid rgb(226 232 240 / 0.5);
+  &:last-child { border-bottom: none; }
+  color: #475569;
+}
+.panel-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  background: $surface;
+  border-top: 1px solid $border;
+}
+.panel-total {
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: var(--color-primary, $primary);
+}
+
+.panel-notes {
+  font-size: 0.8125rem;
+  color: #475569;
+  background: $surface;
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  margin: 0;
+  line-height: 1.5;
+  border: 1px solid $border;
+}
+
+// ── Utilidades ────────────────────────────────────────────────────────────
+.fw-bold   { font-weight: 600; }
+.text-muted { color: $muted; }
+.text-danger { color: $danger; }
+.text-xs   { font-size: 0.75rem; }

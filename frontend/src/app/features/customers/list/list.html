@@ -1,0 +1,377 @@
+<div class="customers-page">
+
+  <!-- ══════════════════════════════════════
+       CABECERA
+  ══════════════════════════════════════ -->
+  <div class="page-header">
+    <div>
+      <nav class="breadcrumb">
+        <span>Sistema</span><span>/</span>
+        <span class="bc-active">Clientes</span>
+      </nav>
+      <h1>Clientes</h1>
+      <p class="page-subtitle">{{ stats().total }} clientes registrados</p>
+    </div>
+    <a routerLink="/customers/new" class="btn-primary">
+      <span class="material-symbols-outlined">person_add</span>
+      Nuevo cliente
+    </a>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       STATS CARDS
+  ══════════════════════════════════════ -->
+  <div class="stats-row">
+
+    <div class="stat-card">
+      <div class="stat-icon-wrap" style="background: var(--color-primary-light);">
+        <span class="material-symbols-outlined" style="color: var(--color-primary);">group</span>
+      </div>
+      <div>
+        <p class="stat-value">{{ stats().total }}</p>
+        <p class="stat-label">Total clientes</p>
+      </div>
+    </div>
+
+    <div class="stat-card stat-card-clickable"
+      [class.stat-active]="filterType() === 'vip'"
+      (click)="filterType.set(filterType() === 'vip' ? 'all' : 'vip'); resetPage()">
+      <div class="stat-icon-wrap" style="background: rgba(245,158,11,0.1);">
+        <span class="material-symbols-outlined" style="color: #f59e0b;">star</span>
+      </div>
+      <div>
+        <p class="stat-value">{{ stats().vip }}</p>
+        <p class="stat-label">Clientes VIP</p>
+      </div>
+    </div>
+
+    <div class="stat-card stat-card-clickable"
+      [class.stat-active]="filterType() === 'discount'"
+      (click)="filterType.set(filterType() === 'discount' ? 'all' : 'discount'); resetPage()">
+      <div class="stat-icon-wrap" style="background: rgba(99,102,241,0.1);">
+        <span class="material-symbols-outlined" style="color: #6366f1;">local_offer</span>
+      </div>
+      <div>
+        <p class="stat-value">{{ stats().withDiscount }}</p>
+        <p class="stat-label">Con descuento</p>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon-wrap" style="background: rgba(16,185,129,0.1);">
+        <span class="material-symbols-outlined" style="color: #10b981;">payments</span>
+      </div>
+      <div>
+        <p class="stat-value">{{ formatCurrency(stats().totalSpent) }}</p>
+        <p class="stat-label">Facturado total</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════
+       FILTROS
+  ══════════════════════════════════════ -->
+  <div class="filters-bar">
+    <div class="search-wrap">
+      <span class="material-symbols-outlined search-icon">search</span>
+      <input type="text"
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event); resetPage()"
+        placeholder="Buscar por nombre, teléfono o correo..."
+        class="search-field" />
+      @if (searchTerm()) {
+      <button class="search-clear" (click)="searchTerm.set(''); resetPage()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+      }
+    </div>
+    <p-select
+      [ngModel]="filterType()"
+      (ngModelChange)="filterType.set($event); resetPage()"
+      [options]="filterOptions"
+      optionLabel="label"
+      optionValue="value"
+      styleClass="filter-select" />
+  </div>
+
+  <!-- ══════════════════════════════════════
+       TABLA + PANEL
+  ══════════════════════════════════════ -->
+  <div class="content-wrap" [class.panel-open]="panelOpen()">
+
+    <!-- Tabla -->
+    <div class="table-wrap">
+      <table class="customers-table">
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th class="col-hide-md">Contacto</th>
+            <th>Descuento</th>
+            <th class="col-hide-sm">Órdenes</th>
+            <th class="col-hide-sm">Total gastado</th>
+            <th class="col-hide-md">Última orden</th>
+            <th class="col-actions"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (pagedCustomers().length === 0) {
+          <tr>
+            <td colspan="7" class="empty-row">
+              <span class="material-symbols-outlined">search_off</span>
+              <p>No se encontraron clientes</p>
+            </td>
+          </tr>
+          }
+          @for (customer of pagedCustomers(); track customer.id) {
+          <tr class="customer-row"
+            [class.row-selected]="selectedCustomer()?.id === customer.id"
+            (click)="selectCustomer(customer)">
+
+            <!-- Cliente: avatar + nombre + vip -->
+            <td>
+              <div class="customer-cell">
+                <div class="avatar" [style.background]="getAvatarColor(customer.id)">
+                  {{ getInitials(customer.name) }}
+                </div>
+                <div>
+                  <div class="customer-name-row">
+                    <span class="customer-name">{{ customer.name }}</span>
+                    @if (customer.isVip) {
+                    <span class="vip-badge">★ VIP</span>
+                    }
+                  </div>
+                  <!-- En móvil muestra el teléfono bajo el nombre -->
+                  <span class="customer-phone-mobile">{{ customer.phone }}</span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Contacto (oculto en móvil) -->
+            <td class="col-hide-md">
+              <p class="contact-phone">{{ customer.phone }}</p>
+              <p class="contact-email">{{ customer.email }}</p>
+            </td>
+
+            <!-- Descuento -->
+            <td>
+              @if (customer.globalDiscountActive && customer.globalDiscount > 0) {
+              <span class="discount-badge discount-active">
+                <span class="material-symbols-outlined" style="font-size:13px;">local_offer</span>
+                {{ customer.globalDiscount }}%
+              </span>
+              } @else if (!customer.globalDiscountActive && customer.globalDiscount > 0) {
+              <span class="discount-badge discount-paused">
+                <span class="material-symbols-outlined" style="font-size:13px;">pause_circle</span>
+                {{ customer.globalDiscount }}% pausado
+              </span>
+              } @else {
+              <span class="no-discount">—</span>
+              }
+              @if (activeDiscountsCount(customer) > 0) {
+              <p class="service-discounts-hint">
+                +{{ activeDiscountsCount(customer) }} por servicio
+              </p>
+              }
+            </td>
+
+            <!-- Órdenes (oculto en móvil) -->
+            <td class="col-hide-sm">
+              <span class="orders-count">{{ customer.totalOrders }}</span>
+            </td>
+
+            <!-- Total gastado (oculto en móvil) -->
+            <td class="col-hide-sm">
+              <span class="spent-amount">{{ formatCurrency(customer.totalSpent) }}</span>
+            </td>
+
+            <!-- Última orden (oculto en md) -->
+            <td class="col-hide-md">
+              <span class="date-cell">{{ formatDate(customer.lastOrderDate) }}</span>
+            </td>
+
+            <!-- Acciones -->
+            <td class="col-actions" (click)="$event.stopPropagation()">
+              <a [routerLink]="['/customers', customer.id, 'edit']"
+                class="action-btn" title="Editar cliente">
+                <span class="material-symbols-outlined">edit</span>
+              </a>
+            </td>
+
+          </tr>
+          }
+        </tbody>
+      </table>
+
+      <!-- Paginador -->
+      <div class="pagination-wrap">
+        <p-paginator
+          [first]="pageFirst()"
+          [rows]="pageSize()"
+          [totalRecords]="totalRecords()"
+          [rowsPerPageOptions]="[10, 20, 50]"
+          (onPageChange)="onPageChange($event)"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first}–{last} de {totalRecords} clientes" />
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         PANEL LATERAL
+    ══════════════════════════════════════ -->
+    @if (panelOpen() && selectedCustomer()) {
+    <aside class="detail-panel" [class.panel-visible]="panelOpen()">
+
+      <div class="panel-header">
+        <div class="panel-avatar-wrap">
+          <div class="panel-avatar" [style.background]="getAvatarColor(selectedCustomer()!.id)">
+            {{ getInitials(selectedCustomer()!.name) }}
+          </div>
+          <div>
+            <div class="panel-name-row">
+              <span class="panel-name">{{ selectedCustomer()!.name }}</span>
+              @if (selectedCustomer()!.isVip) {
+              <span class="vip-badge">★ VIP</span>
+              }
+            </div>
+            <p class="panel-since">
+              Cliente desde {{ formatDate(selectedCustomer()!.createdAt) }}
+            </p>
+          </div>
+        </div>
+        <button class="panel-close" (click)="closePanel()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="panel-body">
+
+        <!-- Contacto -->
+        <section class="panel-section">
+          <h4 class="panel-section-title">
+            <span class="material-symbols-outlined">contact_page</span>
+            Contacto
+          </h4>
+          <div class="panel-meta-list">
+            <div class="meta-row">
+              <span class="meta-icon material-symbols-outlined">phone</span>
+              <span>{{ selectedCustomer()!.phone }}</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-icon material-symbols-outlined">mail</span>
+              <span>{{ selectedCustomer()!.email }}</span>
+            </div>
+            @if (selectedCustomer()!.address) {
+            <div class="meta-row">
+              <span class="meta-icon material-symbols-outlined">location_on</span>
+              <span>{{ selectedCustomer()!.address }}</span>
+            </div>
+            }
+          </div>
+        </section>
+
+        <!-- Estadísticas -->
+        <section class="panel-section">
+          <h4 class="panel-section-title">
+            <span class="material-symbols-outlined">bar_chart</span>
+            Actividad
+          </h4>
+          <div class="panel-stats-grid">
+            <div class="panel-stat">
+              <p class="panel-stat-value">{{ selectedCustomer()!.totalOrders }}</p>
+              <p class="panel-stat-label">Órdenes</p>
+            </div>
+            <div class="panel-stat">
+              <p class="panel-stat-value" style="color: var(--color-primary);">
+                {{ formatCurrency(selectedCustomer()!.totalSpent) }}
+              </p>
+              <p class="panel-stat-label">Total gastado</p>
+            </div>
+          </div>
+          <div class="meta-row mt-2">
+            <span class="meta-icon material-symbols-outlined">calendar_today</span>
+            <span class="text-muted text-sm">
+              Última orden: {{ formatDate(selectedCustomer()!.lastOrderDate) }}
+            </span>
+          </div>
+        </section>
+
+        <!-- Descuentos -->
+        <section class="panel-section">
+          <h4 class="panel-section-title">
+            <span class="material-symbols-outlined">local_offer</span>
+            Descuentos
+          </h4>
+
+          <!-- Descuento global -->
+          <div class="discount-row"
+            [class.discount-row-active]="selectedCustomer()!.globalDiscountActive && selectedCustomer()!.globalDiscount > 0"
+            [class.discount-row-paused]="!selectedCustomer()!.globalDiscountActive && selectedCustomer()!.globalDiscount > 0">
+            <div class="discount-info">
+              <span class="discount-name">Descuento global</span>
+              @if (selectedCustomer()!.globalDiscount > 0) {
+              <span class="discount-pct">{{ selectedCustomer()!.globalDiscount }}%</span>
+              } @else {
+              <span class="text-muted text-xs">Sin descuento</span>
+              }
+            </div>
+            @if (selectedCustomer()!.globalDiscountActive && selectedCustomer()!.globalDiscount > 0) {
+            <span class="status-pill pill-active">Activo</span>
+            } @else if (!selectedCustomer()!.globalDiscountActive && selectedCustomer()!.globalDiscount > 0) {
+            <span class="status-pill pill-paused">Pausado</span>
+            }
+          </div>
+
+          <!-- Descuentos por servicio -->
+          @if (selectedCustomer()!.serviceDiscounts.length > 0) {
+          <div class="service-discounts-list">
+            @for (sd of selectedCustomer()!.serviceDiscounts; track sd.serviceId) {
+            <div class="service-discount-row" [class.sd-inactive]="!sd.active">
+              <div class="sd-info">
+                <span class="sd-name">{{ sd.serviceName }}</span>
+                <span class="sd-pct">{{ sd.discount }}%</span>
+              </div>
+              @if (sd.active) {
+              <span class="status-pill pill-active">Activo</span>
+              } @else {
+              <span class="status-pill pill-paused">Pausado</span>
+              }
+            </div>
+            }
+          </div>
+          } @else {
+          <p class="text-muted text-xs mt-2">Sin descuentos por servicio</p>
+          }
+        </section>
+
+        <!-- Notas -->
+        @if (selectedCustomer()!.notes) {
+        <section class="panel-section">
+          <h4 class="panel-section-title">
+            <span class="material-symbols-outlined">notes</span>
+            Notas
+          </h4>
+          <p class="panel-notes">{{ selectedCustomer()!.notes }}</p>
+        </section>
+        }
+
+        <!-- Acciones del panel -->
+        <div class="panel-actions">
+          <a [routerLink]="['/customers', selectedCustomer()!.id, 'edit']"
+            class="btn-panel-edit">
+            <span class="material-symbols-outlined">edit</span>
+            Editar cliente
+          </a>
+          <a [routerLink]="['/reception/new']"
+            class="btn-panel-order">
+            <span class="material-symbols-outlined">add_shopping_cart</span>
+            Nueva orden
+          </a>
+        </div>
+
+      </div>
+    </aside>
+    }
+
+  </div><!-- /content-wrap -->
+</div>

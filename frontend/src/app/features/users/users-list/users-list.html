@@ -1,0 +1,214 @@
+<div class="employees-page">
+
+  <!-- ══════════════════════════════════════
+     CABECERA
+  ══════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="header-left">
+      <div>
+        <nav class="breadcrumb">
+          <a routerLink="/settings" class="bc-link">Configuración</a>
+          <span>/</span>
+          <span class="bc-active">Empleados</span>
+        </nav>
+        <h1>Empleados</h1>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-save" (click)="goToCreate()">
+        <span class="material-symbols-outlined">person_add</span>
+        Nuevo empleado
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+     FILTROS Y BÚSQUEDA
+  ══════════════════════════════════════ -->
+  <div class="filters-bar">
+
+    <div class="search-wrap">
+      <span class="material-symbols-outlined search-icon">search</span>
+      <input type="text" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)"
+        placeholder="Buscar por nombre, correo o teléfono..."
+        class="field-input search-input" />
+    </div>
+
+    <div class="filter-chips">
+
+      <button type="button" class="filter-chip"
+        [class.chip-active]="typeFilter() === null"
+        (click)="typeFilter.set(null)">
+        Todos
+        <span class="chip-count">{{ users().length }}</span>
+      </button>
+
+      <button type="button" class="filter-chip"
+        [class.chip-active]="typeFilter() === 'STAFF'"
+        (click)="typeFilter.set('STAFF')">
+        <span class="material-symbols-outlined" style="font-size:15px;">badge</span>
+        Staff interno
+        <span class="chip-count">{{ countByType('STAFF') }}</span>
+      </button>
+
+      <button type="button" class="filter-chip"
+        [class.chip-active]="typeFilter() === 'DRIVER'"
+        (click)="typeFilter.set('DRIVER')">
+        <span class="material-symbols-outlined" style="font-size:15px;">two_wheeler</span>
+        Conductores
+        <span class="chip-count">{{ countByType('DRIVER') }}</span>
+      </button>
+
+    </div>
+
+    <div class="filter-chips">
+      <button type="button" class="filter-chip"
+        [class.chip-active]="statusFilter() === null"
+        (click)="statusFilter.set(null)">
+        Todos los estados
+      </button>
+      <button type="button" class="filter-chip chip-active-green"
+        [class.chip-active]="statusFilter() === 'active'"
+        (click)="statusFilter.set('active')">
+        <span class="status-dot dot-active"></span>
+        Activos
+      </button>
+      <button type="button" class="filter-chip chip-active-gray"
+        [class.chip-active]="statusFilter() === 'inactive'"
+        (click)="statusFilter.set('inactive')">
+        <span class="status-dot dot-inactive"></span>
+        Inactivos
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════
+     TABLA
+  ══════════════════════════════════════ -->
+  <div class="form-card">
+
+    @if (isLoading()) {
+    <div class="empty-state">
+      <span class="material-symbols-outlined empty-icon">progress_activity</span>
+      <p class="empty-title">Cargando empleados...</p>
+    </div>
+    } @else if (filteredUsers().length === 0) {
+    <div class="empty-state">
+      <span class="material-symbols-outlined empty-icon">group_off</span>
+      <p class="empty-title">No se encontraron empleados</p>
+      <p class="empty-desc">Intenta ajustar los filtros o registra un nuevo empleado</p>
+      <button type="button" class="btn-save" (click)="goToCreate()">
+        <span class="material-symbols-outlined">person_add</span>
+        Nuevo empleado
+      </button>
+    </div>
+    } @else {
+    <div class="table-wrap">
+      <table class="employees-table">
+        <thead>
+          <tr>
+            <th>Empleado</th>
+            <th>Tipo</th>
+            <th>Rol</th>
+            <th>Sucursales</th>
+            <th>Teléfono</th>
+            <th class="th-center">Estado</th>
+            <th class="th-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of filteredUsers(); track user.uuid) {
+          <tr class="employee-row">
+
+            <!-- Empleado -->
+            <td>
+              <div class="emp-name-cell">
+                <div class="emp-avatar" [class.avatar-driver]="user.type === 'DRIVER'">
+                  {{ user.name.charAt(0).toUpperCase() }}
+                  <span class="emp-type-icon material-symbols-outlined"
+                    [class.type-icon-driver]="user.type === 'DRIVER'">
+                    {{ user.type === 'DRIVER' ? 'two_wheeler' : 'badge' }}
+                  </span>
+                </div>
+                <div>
+                  <span class="emp-name">{{ user.name }}</span>
+                  <span class="emp-email">{{ user.email }}</span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Tipo -->
+            <td>
+              <span class="type-badge" [class.type-badge-driver]="user.type === 'DRIVER'">
+                <span class="material-symbols-outlined" style="font-size:13px;">
+                  {{ user.type === 'DRIVER' ? 'two_wheeler' : 'badge' }}
+                </span>
+                {{ user.type === 'DRIVER' ? 'Conductor' : 'Staff interno' }}
+              </span>
+            </td>
+
+            <!-- Rol -->
+            <td>
+              @if (user.type === 'DRIVER') {
+              <span class="role-na">
+                <span class="material-symbols-outlined" style="font-size:13px;">phone_android</span>
+                App conductor
+              </span>
+              } @else {
+              <span class="role-pill">{{ user.role?.name || '—' }}</span>
+              }
+            </td>
+
+            <!-- Sucursales -->
+            <td>
+              <div class="branches-cell">
+                @for (branch of branchNames(user).slice(0, 2); track branch) {
+                <span class="branch-tag">{{ branch }}</span>
+                }
+                @if (branchNames(user).length > 2) {
+                <span class="branch-tag branch-tag-more">+{{ branchNames(user).length - 2 }}</span>
+                }
+                @if (branchNames(user).length === 0) {
+                <span class="role-na">Todas las sucursales</span>
+                }
+              </div>
+            </td>
+
+            <!-- Teléfono -->
+            <td>
+              <span class="emp-phone">{{ user.phone || '—' }}</span>
+            </td>
+
+            <!-- Estado -->
+            <td class="td-center">
+              <span class="status-badge" [class.status-active]="user.isActive">
+                <span class="status-dot" [class.dot-active]="user.isActive" [class.dot-inactive]="!user.isActive"></span>
+                {{ user.isActive ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
+
+            <!-- Acciones -->
+            <td class="td-center">
+              <div class="action-btns">
+                <button type="button" class="action-btn action-btn-edit"
+                  (click)="goToEdit(user.uuid)" title="Editar">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button type="button" class="action-btn action-btn-delete"
+                  (click)="confirmDelete(user)" title="Desactivar">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </div>
+            </td>
+
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    }
+
+  </div>
+
+</div>

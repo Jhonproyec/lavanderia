@@ -1,0 +1,104 @@
+    @if (visible) {
+    <div class="modal-backdrop" (click)="onBackdropClick($event)">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="material-symbols-outlined modal-icon">person_add</span>
+            <div>
+              <h2 id="modal-title">Registrar nuevo cliente</h2>
+              <p>Datos básicos del cliente</p>
+            </div>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="close()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+
+        <div class="modal-body">
+
+          <div class="field-wrap">
+            <label class="field-label">
+              Nombre completo <span class="required">*</span>
+            </label>
+            <input type="text" [(ngModel)]="form.name"
+              placeholder="Ej. María García López" class="field-input"
+              [class.field-error]="errors.name" />
+            @if (errors.name) {
+              <p class="error-msg">
+                <span class="material-symbols-outlined">error</span>{{ errors.name }}
+              </p>
+            }
+          </div>
+
+          <div class="field-wrap">
+            <label class="field-label">
+              Teléfono <span class="required">*</span>
+            </label>
+            <div class="input-icon-wrap">
+              <span class="input-icon material-symbols-outlined">phone</span>
+              <input type="tel" [(ngModel)]="form.phone"
+                placeholder="5555-0000" class="field-input input-with-icon"
+                [class.field-error]="errors.phone" />
+            </div>
+            @if (errors.phone) {
+              <p class="error-msg">
+                <span class="material-symbols-outlined">error</span>{{ errors.phone }}
+              </p>
+            }
+            <p class="field-hint">
+              <span class="material-symbols-outlined">info</span>
+              Autocompletado desde la búsqueda
+            </p>
+          </div>
+
+          <div class="field-wrap">
+            <label class="field-label">
+              Correo electrónico
+              <span class="optional">(opcional)</span>
+            </label>
+            <div class="input-icon-wrap">
+              <span class="input-icon material-symbols-outlined">mail</span>
+              <input type="email" [(ngModel)]="form.email"
+                placeholder="correo@ejemplo.com" class="field-input input-with-icon" />
+            </div>
+          </div>
+
+          <div class="field-wrap">
+            <label class="field-label">
+              Dirección <span class="optional">(opcional)</span>
+            </label>
+            <div class="input-icon-wrap">
+              <span class="input-icon material-symbols-outlined">location_on</span>
+              <input type="text" [(ngModel)]="form.address"
+                placeholder="Calle, número, zona, ciudad..." class="field-input input-with-icon" />
+            </div>
+          </div>
+
+          <div class="field-wrap">
+            <label class="field-label">
+              Notas internas <span class="optional">(opcional)</span>
+            </label>
+            <textarea [(ngModel)]="form.notes" rows="2"
+              placeholder="Preferencias, observaciones especiales..."
+              class="field-input field-textarea"></textarea>
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="close()">Cancelar</button>
+          <button type="button" class="btn-save" (click)="submit()" [disabled]="isSaving()">
+            @if (isSaving()) {
+              <span class="material-symbols-outlined spinning">progress_activity</span>
+              Guardando...
+            } @else {
+              <span class="material-symbols-outlined">person_add</span>
+              Crear cliente
+            }
+          </button>
+        </div>
+
+      </div>
+    </div>
+    }

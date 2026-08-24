@@ -1,0 +1,247 @@
+.onboarding-root {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg);
+  padding: 1.5rem;
+}
+
+.onboarding-card {
+  width: 100%;
+  max-width: 640px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 2.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.onboarding-header {
+  margin-bottom: 2rem;
+}
+
+.onboarding-title {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  margin: 0;
+}
+
+.onboarding-subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin: 0.5rem 0 1.5rem;
+  line-height: 1.5;
+}
+
+/* ══════════════════════════════════════
+   INDICADOR DE PASOS
+══════════════════════════════════════ */
+.steps-indicator {
+  display: flex;
+  align-items: center;
+}
+
+.step-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: var(--color-bg);
+  border: 1.5px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-light);
+}
+
+.step-number {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--color-border);
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.step-pill-active {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+
+  .step-number { background: var(--color-primary); color: #fff; }
+}
+
+.step-pill-done {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+
+  .step-number { background: var(--color-primary); color: #fff; }
+}
+
+.step-line {
+  flex: 1;
+  height: 1.5px;
+  background: var(--color-border);
+  margin: 0 0.5rem;
+}
+
+.step-line-done {
+  background: var(--color-primary);
+}
+
+/* ══════════════════════════════════════
+   CUERPO DEL PASO
+══════════════════════════════════════ */
+.step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.step-desc {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+/* ══════════════════════════════════════
+   SERVICIOS
+══════════════════════════════════════ */
+.services-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.service-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.service-name-input {
+  flex: 1;
+}
+
+.remove-service-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: var(--color-text-light);
+  cursor: pointer;
+  flex-shrink: 0;
+
+  .material-symbols-outlined { font-size: 18px; }
+
+  &:hover:not(:disabled) { background: rgb(239 68 68 / 0.1); color: #dc2626; }
+  &:disabled { opacity: 0.3; cursor: not-allowed; }
+}
+
+.add-service-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.65rem;
+  background: none;
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  font-family: var(--font-family);
+  cursor: pointer;
+  transition: var(--transition);
+
+  .material-symbols-outlined { font-size: 18px; }
+
+  &:hover { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-primary-light); }
+}
+
+/* ══════════════════════════════════════
+   HORARIO
+══════════════════════════════════════ */
+.schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.schedule-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.65rem 0.875rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.schedule-row-closed {
+  opacity: 0.65;
+}
+
+.schedule-day-label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  width: 90px;
+  flex-shrink: 0;
+}
+
+.schedule-time-inputs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.schedule-time-input {
+  padding: 0.35rem 0.5rem;
+  border: 1.5px solid var(--color-border);
+  border-radius: 6px;
+  font-size: var(--font-size-sm);
+  font-family: var(--font-family);
+}
+
+.schedule-time-sep {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
+}
+
+.schedule-closed-label {
+  flex: 1;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
+  font-style: italic;
+}
+
+.closed-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ══════════════════════════════════════
+   ACCIONES
+══════════════════════════════════════ */
+.step-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}

@@ -1,0 +1,406 @@
+// ════════════════════════════════════════════════════════
+//  FORMULARIO DE EMPLEADO — employee-form.component.scss
+// ════════════════════════════════════════════════════════
+
+// ── Página ────────────────────────────────────────────────────────────────
+.form-page {
+  padding: 2rem;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  @media (max-width: 640px) {
+    padding: 1.25rem 1rem;
+    gap: 1.25rem;
+  }
+}
+
+// ── Cabecera ──────────────────────────────────────────────────────────────
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.back-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: var(--transition);
+  flex-shrink: 0;
+
+  .material-symbols-outlined { font-size: 20px; }
+  &:hover { background: var(--color-border); color: var(--color-text); }
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin-bottom: 0.2rem;
+
+  .bc-link {
+    color: var(--color-text-muted);
+    text-decoration: none;
+    &:hover { color: var(--color-primary); }
+  }
+
+  .bc-active {
+    color: var(--color-text);
+    font-weight: 500;
+  }
+}
+
+h1 {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  margin: 0;
+  color: var(--color-text);
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+
+  @media (max-width: 640px) { display: none; }
+}
+
+// ── Layout de dos columnas ────────────────────────────────────────────────
+.form-layout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 1.5rem;
+  align-items: start;
+
+  @media (max-width: 900px) { grid-template-columns: 1fr; }
+}
+
+.form-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.form-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  position: sticky;
+  top: 1.5rem;
+}
+
+.aside-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+// ── Cards ─────────────────────────────────────────────────────────────────
+.form-card,
+.aside-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-driver {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.03);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.card-icon  { font-size: 22px; }
+.card-title {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  margin: 0;
+  color: var(--color-text);
+}
+
+// ── Selector de tipo de empleado ──────────────────────────────────────────
+.type-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.875rem;
+
+  @media (max-width: 640px) { grid-template-columns: 1fr; }
+}
+
+.type-option {
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition);
+  overflow: hidden;
+
+  &:hover { border-color: var(--color-primary); }
+
+  &.type-option-active {
+    border-color: var(--color-primary);
+    background: var(--color-primary-light);
+  }
+}
+
+.type-option-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1rem 1.125rem;
+}
+
+.type-icon-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  .material-symbols-outlined { font-size: 22px; }
+
+  &.type-icon-staff {
+    background: rgba(17, 212, 196, 0.12);
+    color: var(--color-primary);
+  }
+
+  &.type-icon-driver {
+    background: rgba(245, 158, 11, 0.12);
+    color: #f59e0b;
+  }
+}
+
+.type-option-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.type-option-title {
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.type-option-desc {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+.type-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--color-border);
+  flex-shrink: 0;
+  transition: var(--transition);
+  position: relative;
+
+  &.type-radio-active {
+    border-color: var(--color-primary);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      background: var(--color-primary);
+    }
+  }
+}
+
+// ── Grid de campos ────────────────────────────────────────────────────────
+.fields-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+
+  @media (max-width: 640px) { grid-template-columns: 1fr; }
+}
+
+.field-full { grid-column: 1 / -1; }
+
+.field-select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath fill='%2394a3b8' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+
+.field-hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: 2px 0 0;
+
+  .material-symbols-outlined { font-size: 13px; }
+}
+
+// ── Estado activo/inactivo ────────────────────────────────────────────────
+.status-toggle-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.875rem;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+
+  &.status-active {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.05);
+  }
+}
+
+.status-label {
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  margin: 0;
+}
+
+.status-desc {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: 0.2rem 0 0;
+}
+
+// ── Sucursales ────────────────────────────────────────────────────────────
+.branches-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.branch-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: var(--transition);
+  background: var(--color-bg);
+
+  input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: #ec4899;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .branch-name {
+    flex: 1;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    color: var(--color-text-muted);
+    transition: var(--transition);
+  }
+
+  &:hover {
+    border-color: #ec4899;
+    background: rgba(236, 72, 153, 0.04);
+    .branch-name { color: var(--color-text); }
+  }
+
+  &.branch-check-active {
+    border-color: #ec4899;
+    background: rgba(236, 72, 153, 0.06);
+    .branch-name { color: var(--color-text); font-weight: 600; }
+  }
+}
+
+.main-badge {
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  background: rgba(236, 72, 153, 0.12);
+  color: #ec4899;
+  border-radius: var(--radius-lg);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+// ── Acciones móvil ────────────────────────────────────────────────────────
+.mobile-actions {
+  display: none;
+  gap: 0.75rem;
+
+  @media (max-width: 640px) {
+    display: flex;
+    flex-direction: column;
+
+    .btn-cancel,
+    .btn-save {
+      width: 100%;
+      justify-content: center;
+      padding: 0.75rem;
+    }
+  }
+}
+
+// ── Spinner ───────────────────────────────────────────────────────────────
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinning { animation: spin .8s linear infinite; }
+
+
+::ng-deep {
+  .p-select,
+  .p-datepicker-input-icon-container {
+    height: 44px;
+  }
+  
+  .p-select .p-select-label {
+    padding-top: 0;
+    padding-bottom: 0;
+    display: flex;
+    align-items: center;
+    font-size: 16px;
+  }
+  
+  .p-datepicker-input-icon-container input {
+    height: 38px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}

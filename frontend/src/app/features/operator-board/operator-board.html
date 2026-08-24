@@ -1,0 +1,248 @@
+<div class="board-root">
+
+    <!-- ══════════════════════════════════════
+       HEADER (compartido móvil + desktop)
+  ══════════════════════════════════════ -->
+    <header class="board-header">
+        <div class="header-left">
+            <div class="user-avatar" [style.background]="currentUser.avatarColor">
+                {{ currentUser.name.charAt(0) }}
+            </div>
+            <div>
+                <p class="user-name">{{ currentUser.name }}</p>
+                <p class="user-role">{{ isManager ? 'Gerente' : 'Operador' }}</p>
+            </div>
+        </div>
+        <div class="header-center">
+            <span class="material-symbols-outlined header-logo-icon">local_laundry_service</span>
+            <span class="header-title">Tablero de Operadores</span>
+        </div>
+        <div class="header-right">
+            <div class="order-count-badge">
+                <span class="material-symbols-outlined" style="font-size:15px;">inbox</span>
+                {{ totalMyOrders() }} órdenes activas
+            </div>
+        </div>
+    </header>
+
+    <!-- ══════════════════════════════════════
+       VISTA MÓVIL (< 640px)
+       Chips de estación + lista vertical
+  ══════════════════════════════════════ -->
+    @if (isMobile()) {
+
+    <!-- Chips scroll horizontal -->
+    <div class="stations-scroll">
+        <div class="stations-track">
+            @for (station of userStations; track station) {
+            <button class="station-chip" [class.chip-active]="activeStation() === station"
+                [style.--chip-color]="stationMeta[station].color" (click)="activeStation.set(station)">
+                <span class="material-symbols-outlined chip-icon">{{ stationMeta[station].icon }}</span>
+                <span class="chip-label">{{ stationMeta[station].label }}</span>
+                @if (countByStation()[station] > 0) {
+                <span class="chip-count">{{ countByStation()[station] }}</span>
+                }
+            </button>
+            }
+        </div>
+    </div>
+
+    <!-- Título estación activa -->
+    <div class="station-title-bar">
+        <span class="material-symbols-outlined station-title-icon" [style.color]="stationMeta[activeStation()].color">
+            {{ stationMeta[activeStation()].icon }}
+        </span>
+        <h2 class="station-title">{{ stationMeta[activeStation()].label }}</h2>
+        @if (stationOrders().length === 0) {
+        <span class="station-empty-badge">Sin órdenes</span>
+        } @else {
+        <span class="station-count-badge" [style.color]="stationMeta[activeStation()].color"
+            [style.background]="stationMeta[activeStation()].bg">
+            {{ stationOrders().length }}
+        </span>
+        }
+    </div>
+
+    <!-- Tarjetas móvil -->
+    <div class="cards-list">
+        @if (stationOrders().length === 0) {
+        <ng-container *ngTemplateOutlet="emptyState"></ng-container>
+        }
+        @for (order of stationOrders(); track order.id) {
+        <ng-container
+            *ngTemplateOutlet="orderCard; context: { $implicit: order, station: activeStation() }"></ng-container>
+        }
+    </div>
+
+    } @else {
+
+    <!-- ══════════════════════════════════════
+       VISTA DESKTOP (≥ 640px)
+       Columnas kanban lado a lado
+  ══════════════════════════════════════ -->
+    <div class="kanban-board">
+        @for (station of userStations; track station) {
+        <div class="kanban-col">
+
+            <!-- Encabezado de columna -->
+            <div class="col-header" [style.--col-color]="stationMeta[station].color">
+                <div class="col-header-top">
+                    <span class="material-symbols-outlined col-icon" [style.color]="stationMeta[station].color">
+                        {{ stationMeta[station].icon }}
+                    </span>
+                    <span class="col-title">{{ stationMeta[station].label }}</span>
+                    <span class="col-count" [style.color]="stationMeta[station].color"
+                        [style.background]="stationMeta[station].bg">
+                        {{ countByStation()[station] }}
+                    </span>
+                </div>
+                <div class="col-accent-bar" [style.background]="stationMeta[station].color"></div>
+            </div>
+
+            <!-- Tarjetas de la columna -->
+            <div class="col-cards">
+                @if (getOrdersForStation(station).length === 0) {
+                <div class="col-empty">
+                    <span class="material-symbols-outlined" style="font-size:28px; opacity:.3;">
+                        {{ stationMeta[station].icon }}
+                    </span>
+                    <p>Sin órdenes</p>
+                </div>
+                }
+                @for (order of getOrdersForStation(station); track order.id) {
+                <ng-container
+                    *ngTemplateOutlet="orderCard; context: { $implicit: order, station: station }"></ng-container>
+                }
+            </div>
+
+        </div>
+        }
+    </div>
+
+    } <!-- /desktop -->
+
+</div><!-- /board-root -->
+
+<!-- ══════════════════════════════════════
+     TEMPLATE: tarjeta de orden
+     Usada tanto en móvil como en desktop
+══════════════════════════════════════ -->
+<ng-template #orderCard let-order let-station="station">
+    <div class="order-card" [class.card-high]="order.priority === 'high'" [class.card-late]="isLate(order)"
+        [class.card-mine]="isAssignedToMe(order)">
+
+        <div class="priority-bar" [class.bar-high]="order.priority === 'high'"
+            [class.bar-normal]="order.priority === 'normal'">
+        </div>
+
+        <div class="card-body">
+
+            <!-- Top: código + timer -->
+            <div class="card-top">
+                <div class="card-codes">
+                    @if (order.priority === 'high') {
+                    <span class="material-symbols-outlined priority-icon">bolt</span>
+                    }
+                    <span class="order-code">{{ order.code }}</span>
+                    @if (order.hasDelivery) {
+                    <span class="delivery-tag">
+                        <span class="material-symbols-outlined" style="font-size:11px;">two_wheeler</span>
+                        Entrega
+                    </span>
+                    }
+                </div>
+                <div class="card-timer" [class.timer-late]="isLate(order)">
+                    <span class="material-symbols-outlined" style="font-size:13px;">timer</span>
+                    {{ formatMinutes(minutesInStation(order)) }}
+                    @if (isLate(order)) { <span class="late-dot"></span> }
+                </div>
+            </div>
+
+            <!-- Cliente -->
+            <p class="card-customer">
+                <span class="material-symbols-outlined"
+                    style="font-size:14px; color: var(--color-text-light);">person</span>
+                {{ order.customerName }}
+            </p>
+
+            <!-- Artículos -->
+            <div class="card-items">
+                @for (item of order.items; track item.serviceName) {
+                <span class="item-tag">{{ item.serviceName }} × {{ item.quantity }}</span>
+                }
+            </div>
+
+            @if (order.notes) {
+            <p class="card-notes">
+                <span class="material-symbols-outlined" style="font-size:13px;">notes</span>
+                {{ order.notes }}
+            </p>
+            }
+
+            <!-- Operador asignado -->
+            <div class="card-operator-row">
+                @if (getOperator(order.assignedOperatorId); as op) {
+                <div class="operator-chip">
+                    <div class="op-avatar" [style.background]="op.avatarColor">{{ op.name.charAt(0) }}</div>
+                    <span class="op-name">{{ op.name }}</span>
+                    @if (isAssignedToMe(order)) { <span class="op-me-tag">Tú</span> }
+                </div>
+                } @else {
+                <span class="unassigned-label">Sin asignar</span>
+                }
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="card-actions">
+
+                @if (!order.assignedOperatorId) {
+                <button class="btn-assign" (click)="assignToMe(order.id)">
+                    <span class="material-symbols-outlined" style="font-size:16px;">person_add</span>
+                    Asignarme esta tarea
+                </button>
+                } @else if (isAssignedToMe(order)) {
+                <button class="btn-unassign" (click)="unassign(order.id)">
+                    <span class="material-symbols-outlined" style="font-size:15px;">person_remove</span>
+                    Liberar tarea
+                </button>
+                }
+
+                <button class="btn-advance" (click)="advanceStation(order.id)" [disabled]="!canAdvance(order)"
+                    [class.btn-advance-locked]="!canAdvance(order)">
+                    <span class="material-symbols-outlined" style="font-size:17px;">
+                        {{ canAdvance(order) ? 'arrow_forward' : 'lock' }}
+                    </span>
+                    {{ canAdvance(order) ? getStationNextLabel(order.status) : 'Asígnate la tarea primero' }}
+                </button>
+
+                @if (confirmRevertId() === order.id) {
+                <div class="revert-confirm">
+                    <p class="revert-question">
+                        <span class="material-symbols-outlined" style="font-size:15px; color:#ef4444;">warning</span>
+                        ¿Regresar a {{ getPrevStationLabel(order) }}?
+                    </p>
+                    <div class="revert-btns">
+                        <button class="btn-revert-yes" (click)="confirmRevert()">Sí, regresar</button>
+                        <button class="btn-revert-no" (click)="cancelRevert()">Cancelar</button>
+                    </div>
+                </div>
+                } @else {
+                <button class="btn-revert" (click)="requestRevert(order.id)">
+                    <span class="material-symbols-outlined" style="font-size:15px;">arrow_back</span>
+                    Regresar estación
+                </button>
+                }
+
+            </div>
+        </div>
+    </div>
+</ng-template>
+
+<!-- Template estado vacío -->
+<ng-template #emptyState>
+    <div class="empty-state">
+        <span class="material-symbols-outlined empty-icon">check_circle</span>
+        <p class="empty-title">¡Todo al día!</p>
+        <p class="empty-sub">No hay órdenes pendientes en esta estación.</p>
+    </div>
+</ng-template>

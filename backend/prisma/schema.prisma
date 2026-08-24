@@ -1,0 +1,647 @@
+// ══════════════════════════════════════════════════════
+// SCHEMA: SaaS de gestión de lavanderías
+// Multi-tenant (Company), multi-sucursal (Branch)
+// ══════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ══════════════════════════════════════════════════════
+// TENANCY: EMPRESAS, SUCURSALES, SUSCRIPCIONES
+// ══════════════════════════════════════════════════════
+
+model Company {
+  id        BigInt   @id @default(autoincrement())
+  uuid      String   @unique @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(255)
+  phone     String?  @db.VarChar(30)
+  email     String?  @db.VarChar(255)
+  address   String?  @db.VarChar(500)
+  isActive  Boolean  @default(true) @map("is_active")
+  onboardingCompletedAt DateTime? @map("onboarding_completed_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  branches              Branch[]
+  users                 User[]
+  customers             Customer[]
+  inventoryCategories   InventoryCategory[]
+  subscription          Subscription?
+  subscriptionDiscounts SubscriptionDiscount[]
+  conversations         Conversation[]
+  featureOverrides      CompanyFeatureOverride[]
+
+  @@index([isActive])
+  @@map("companies")
+}
+
+model Branch {
+  id        BigInt   @id @default(autoincrement())
+  uuid      String   @unique @default(uuid()) @db.Uuid
+  companyId BigInt   @map("company_id")
+  name      String   @db.VarChar(255)
+  email     String?  @db.VarChar(255)
+  address   String?  @db.VarChar(500)
+  city      String?  @db.VarChar(150)
+  zipCode   String?  @map("zip_code") @db.VarChar(20)
+  phone     String?  @db.VarChar(30)
+  managerId BigInt?  @map("manager_id")
+  isMain    Boolean  @default(false) @map("is_main")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  company           Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  manager           User?               @relation("BranchManager", fields: [managerId], references: [id])
+  userBranches      UserBranch[]
+  boardStations     BoardStation[]
+  orders            Order[]
+  inventoryProducts InventoryProduct[]
+  services          Service[]
+  schedule          BranchSchedule[]
+
+  @@index([companyId])
+  @@index([companyId, isActive])
+  @@map("branches")
+}
+
+/** Horario de atención — vive por sucursal, una fila por día de la semana. */
+model BranchSchedule {
+  id        BigInt  @id @default(autoincrement())
+  branchId  BigInt  @map("branch_id")
+  weekday   Int     // 0 = domingo ... 6 = sábado
+  isClosed  Boolean @default(false) @map("is_closed")
+  openTime  String? @map("open_time") @db.VarChar(5)  // "08:00"; null si isClosed = true
+  closeTime String? @map("close_time") @db.VarChar(5)
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, weekday])
+  @@map("branch_schedules")
+}
+
+model Plan {
+  id              BigInt   @id @default(autoincrement())
+  uuid            String   @unique @default(uuid()) @db.Uuid
+  name            String   @db.VarChar(150)
+  basePrice       Decimal  @map("base_price") @db.Decimal(10, 2)
+  billingInterval String   @default("monthly") @map("billing_interval") @db.VarChar(20)
+  maxBranches     Int?     @map("max_branches")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  subscriptions Subscription[]
+  planFeatures  PlanFeature[]
+
+  @@index([isActive])
+  @@map("plans")
+}
+
+// ══════════════════════════════════════════════════════
+// FEATURE FLAGS: catálogo de funciones + qué planes las
+// incluyen + excepciones puntuales por empresa.
+// Prioridad de resolución: CompanyFeatureOverride > PlanFeature > false
+// ══════════════════════════════════════════════════════
+
+model Feature {
+  id          BigInt  @id @default(autoincrement())
+  key         String  @unique @db.VarChar(100) // ej. "whatsapp_chat"
+  name        String  @db.VarChar(150)
+  description String? @db.VarChar(255)
+  isActive    Boolean @default(true) @map("is_active")
+
+  planFeatures      PlanFeature[]
+  companyOverrides  CompanyFeatureOverride[]
+
+  @@map("features")
+}
+
+model PlanFeature {
+  id        BigInt  @id @default(autoincrement())
+  planId    BigInt  @map("plan_id")
+  featureId BigInt  @map("feature_id")
+  enabled   Boolean @default(true)
+
+  plan    Plan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  feature Feature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, featureId])
+  @@map("plan_features")
+}
+
+model CompanyFeatureOverride {
+  id        BigInt   @id @default(autoincrement())
+  companyId BigInt   @map("company_id")
+  featureId BigInt   @map("feature_id")
+  enabled   Boolean
+  reason    String?  @db.VarChar(255) // ej. "Cliente fundador — WhatsApp gratis"
+  createdAt DateTime @default(now()) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  feature Feature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, featureId])
+  @@index([companyId])
+  @@map("company_feature_overrides")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  OVERDUE
+  SUSPENDED
+  CANCELLED
+  TRIALING
+}
+
+model Subscription {
+  id               BigInt             @id @default(autoincrement())
+  uuid             String             @unique @default(uuid()) @db.Uuid
+  companyId        BigInt             @unique @map("company_id")
+  planId           BigInt             @map("plan_id")
+  status           SubscriptionStatus @default(TRIALING)
+  paymentMethod    String             @default("manual") @map("payment_method") @db.VarChar(30)
+  currentPeriodEnd DateTime?          @map("current_period_end") @db.Date
+  lastPaymentAt    DateTime?          @map("last_payment_at")
+  markedPaidByUser BigInt?            @map("marked_paid_by_user")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  plan    Plan    @relation(fields: [planId], references: [id])
+
+  @@index([status])
+  @@index([currentPeriodEnd])
+  @@map("subscriptions")
+}
+
+enum DiscountScope {
+  COMPANY
+  GLOBAL
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+}
+
+model SubscriptionDiscount {
+  id           BigInt        @id @default(autoincrement())
+  uuid         String        @unique @default(uuid()) @db.Uuid
+  companyId    BigInt?       @map("company_id")
+  scope        DiscountScope
+  discountType DiscountType  @map("discount_type")
+  value        Decimal       @db.Decimal(10, 2)
+  startsAt     DateTime      @map("starts_at") @db.Date
+  endsAt       DateTime?     @map("ends_at") @db.Date
+  reason       String?       @db.VarChar(255)
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  company Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([scope])
+  @@index([startsAt, endsAt])
+  @@map("subscription_discounts")
+}
+
+// ══════════════════════════════════════════════════════
+// RBAC: MÓDULOS, PERMISOS, ROLES
+// ══════════════════════════════════════════════════════
+
+model Module {
+  id       BigInt  @id @default(autoincrement())
+  name     String  @unique @db.VarChar(100) // clave técnica, ej. "usuarios"
+  label    String  @db.VarChar(150)          // texto visible, ej. "Usuarios"
+  icon     String  @default("folder") @db.VarChar(50)
+  color    String  @default("#6366f1") @db.VarChar(20)
+  position Int     @default(0)
+  isActive Boolean @default(true) @map("is_active")
+
+  permissions Permission[]
+
+  @@map("modules")
+}
+
+model Permission {
+  id          BigInt  @id @default(autoincrement())
+  moduleId    BigInt  @map("module_id")
+  code        String  @unique @db.VarChar(150) // libre, ej. "reception.assign_courier"
+  name        String  @db.VarChar(150)          // legible, ej. "Asignar recolector"
+  description String? @db.VarChar(255)
+  isActive    Boolean @default(true) @map("is_active")
+
+  module Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  roles  RolePermission[]
+
+  @@index([moduleId])
+  @@index([code, isActive])
+  @@map("permissions")
+}
+
+model Role {
+  id                BigInt   @id @default(autoincrement())
+  uuid              String   @unique @default(uuid()) @db.Uuid
+  companyId         BigInt?  @map("company_id")
+  name              String   @db.VarChar(100)
+  description       String?  @db.VarChar(255)
+  color             String   @default("#6366f1") @db.VarChar(20)
+  icon              String   @default("badge") @db.VarChar(50)
+  isSystem          Boolean  @default(false) @map("is_system")
+  hasAllPermissions Boolean  @default(false) @map("has_all_permissions")
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  permissions RolePermission[]
+  users       User[]
+
+  @@index([companyId])
+  @@map("roles")
+}
+
+model RolePermission {
+  roleId       BigInt @map("role_id")
+  permissionId BigInt @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+// ══════════════════════════════════════════════════════
+// USUARIOS
+// ══════════════════════════════════════════════════════
+
+enum UserType {
+  STAFF   // acceso al sistema web, con rol/permisos
+  DRIVER  // solo app móvil de entregas, sin rol de sistema
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model User {
+  id           BigInt    @id @default(autoincrement())
+  uuid         String    @unique @default(uuid()) @db.Uuid
+  companyId    BigInt?   @map("company_id")
+  roleId       BigInt?   @map("role_id") // null para DRIVER (sin acceso al sistema)
+  type         UserType  @default(STAFF)
+
+  name         String    @db.VarChar(150)
+  email        String    @unique @db.VarChar(255)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  phone        String?   @db.VarChar(30)
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at")
+
+  // Datos personales
+  dni                String?   @db.VarChar(30)
+  birthDate          DateTime? @map("birth_date") @db.Date
+  gender             Gender?
+  address            String?   @db.VarChar(500)
+
+  // Datos laborales
+  hireDate           DateTime? @map("hire_date") @db.Date
+  salary             Decimal?  @db.Decimal(10, 2)
+  shift              String?   @db.VarChar(100)
+
+  // Contacto de emergencia
+  emergencyContact  String? @map("emergency_contact") @db.VarChar(150)
+  emergencyPhone    String? @map("emergency_phone") @db.VarChar(30)
+  emergencyRelation String? @map("emergency_relation") @db.VarChar(50)
+
+  // Solo aplica si type = DRIVER
+  vehicleType     String?   @map("vehicle_type") @db.VarChar(50)
+  vehiclePlate    String?   @map("vehicle_plate") @db.VarChar(20)
+  licenseNumber   String?   @map("license_number") @db.VarChar(50)
+  licenseExpiry   DateTime? @map("license_expiry") @db.Date
+
+  notes String? @db.VarChar(1000)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  company            Company?            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  role               Role?               @relation(fields: [roleId], references: [id])
+  managedBranches    Branch[]            @relation("BranchManager")
+  branches           UserBranch[]
+  boardStations      UserBoardStation[]
+  ordersCreated      Order[]             @relation("OrderCreatedBy")
+  inventoryMovements InventoryMovement[]
+  refreshTokens      RefreshToken[]
+
+  @@index([companyId])
+  @@index([companyId, isActive])
+  @@map("users")
+}
+
+/** Relación muchos-a-muchos: un usuario puede tener acceso a varias sucursales. */
+model UserBranch {
+  userId   BigInt @map("user_id")
+  branchId BigInt @map("branch_id")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@id([userId, branchId])
+  @@map("user_branches")
+}
+
+/**
+ * Restringe a un usuario (operario) a trabajar solo en ciertas
+ * estaciones del tablero — tanto en lo que VE como en lo que puede
+ * MOVER. Si un usuario no tiene ninguna fila aquí, no está
+ * restringido: ve y puede mover en todas las estaciones habilitadas.
+ */
+model UserBoardStation {
+  userId    BigInt @map("user_id")
+  stationId BigInt @map("station_id")
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  station BoardStation @relation(fields: [stationId], references: [id], onDelete: Cascade)
+
+  @@id([userId, stationId])
+  @@map("user_board_stations")
+}
+
+model RefreshToken {
+  id        BigInt    @id @default(autoincrement())
+  userId    BigInt    @map("user_id")
+  tokenHash String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  userAgent String?   @map("user_agent") @db.VarChar(255)
+  ipAddress String?   @map("ip_address") @db.VarChar(45)
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+// ══════════════════════════════════════════════════════
+// CLIENTES (pertenecen a la empresa, no a la sucursal)
+// ══════════════════════════════════════════════════════
+
+model Customer {
+  id        BigInt   @id @default(autoincrement())
+  uuid      String   @unique @default(uuid()) @db.Uuid
+  companyId BigInt   @map("company_id")
+  name      String   @db.VarChar(150)
+  phone     String   @db.VarChar(30)
+  email     String?  @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  orders        Order[]
+  conversations Conversation[]
+
+  @@unique([companyId, phone])
+  @@index([companyId])
+  @@index([phone])
+  @@map("customers")
+}
+
+// ══════════════════════════════════════════════════════
+// SERVICIOS — pertenecen a la SUCURSAL (no a la empresa).
+// Al crear una sucursal nueva, se puede copiar (una sola vez,
+// sin vínculo posterior) el catálogo de la sucursal principal.
+// ══════════════════════════════════════════════════════
+
+model Service {
+  id        BigInt   @id @default(autoincrement())
+  uuid      String   @unique @default(uuid()) @db.Uuid
+  branchId  BigInt   @map("branch_id")
+  name      String   @db.VarChar(150)
+  price     Decimal  @db.Decimal(10, 2)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  branch     Branch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@index([branchId])
+  @@index([branchId, isActive])
+  @@map("services")
+}
+
+// ══════════════════════════════════════════════════════
+// TABLERO DE OPERACIONES
+// ══════════════════════════════════════════════════════
+
+model BoardStation {
+  id              BigInt   @id @default(autoincrement())
+  uuid            String   @unique @default(uuid()) @db.Uuid
+  branchId        BigInt   @map("branch_id")
+  key             String   @db.VarChar(50)
+  label           String   @db.VarChar(100)
+  icon            String?  @db.VarChar(50)
+  color           String?  @db.VarChar(20)
+  position        Int
+  enabled         Boolean  @default(true)
+  expectedMinutes Int      @default(30) @map("expected_minutes")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  branch  Branch                @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  history OrderStationHistory[]
+  assignedUsers UserBoardStation[]
+
+  @@unique([branchId, key])
+  @@index([branchId, position])
+  @@map("board_stations")
+}
+
+// ══════════════════════════════════════════════════════
+// PEDIDOS
+// ══════════════════════════════════════════════════════
+
+enum OrderStatus {
+  PENDING
+  IN_PROGRESS
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+model Order {
+  id              BigInt      @id @default(autoincrement())
+  uuid            String      @unique @default(uuid()) @db.Uuid
+  companyId       BigInt      @map("company_id")
+  branchId        BigInt      @map("branch_id")
+  customerId      BigInt      @map("customer_id")
+  status          OrderStatus @default(PENDING)
+  total           Decimal     @db.Decimal(10, 2)
+  createdByUserId BigInt      @map("created_by_user_id")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  branch         Branch                @relation(fields: [branchId], references: [id])
+  customer       Customer              @relation(fields: [customerId], references: [id])
+  createdBy      User                  @relation("OrderCreatedBy", fields: [createdByUserId], references: [id])
+  items          OrderItem[]
+  stationHistory OrderStationHistory[]
+
+  @@index([companyId])
+  @@index([branchId])
+  @@index([customerId])
+  @@index([status])
+  @@index([branchId, status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        BigInt  @id @default(autoincrement())
+  orderId   BigInt  @map("order_id")
+  serviceId BigInt  @map("service_id")
+  quantity  Int
+  subtotal  Decimal @db.Decimal(10, 2)
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id])
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderStationHistory {
+  id        BigInt    @id @default(autoincrement())
+  orderId   BigInt    @map("order_id")
+  stationId BigInt    @map("station_id")
+  enteredAt DateTime  @default(now()) @map("entered_at")
+  exitedAt  DateTime? @map("exited_at")
+
+  order   Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  station BoardStation @relation(fields: [stationId], references: [id])
+
+  @@index([orderId])
+  @@index([stationId])
+  @@index([orderId, exitedAt])
+  @@map("order_station_history")
+}
+
+// ══════════════════════════════════════════════════════
+// INVENTARIO
+// ══════════════════════════════════════════════════════
+
+model InventoryCategory {
+  id        BigInt   @id @default(autoincrement())
+  uuid      String   @unique @default(uuid()) @db.Uuid
+  companyId BigInt   @map("company_id")
+  name      String   @db.VarChar(100)
+  color     String   @default("#64748b") @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  company  Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  products InventoryProduct[]
+
+  @@unique([companyId, name])
+  @@index([companyId])
+  @@map("inventory_categories")
+}
+
+model InventoryProduct {
+  id         BigInt   @id @default(autoincrement())
+  branchId   BigInt   @map("branch_id")
+  categoryId BigInt?  @map("category_id")
+  name       String   @db.VarChar(150)
+  stock      Int      @default(0)
+  minStock   Int      @default(0) @map("min_stock")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  branch    Branch              @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  category  InventoryCategory?  @relation(fields: [categoryId], references: [id])
+  movements InventoryMovement[]
+
+  @@index([branchId])
+  @@index([categoryId])
+  @@index([branchId, stock])
+  @@map("inventory_products")
+}
+
+enum MovementType {
+  IN
+  OUT
+}
+
+model InventoryMovement {
+  id        BigInt       @id @default(autoincrement())
+  productId BigInt       @map("product_id")
+  type      MovementType
+  quantity  Int
+  note      String?      @db.VarChar(255)
+  userId    BigInt       @map("user_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  product InventoryProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User             @relation(fields: [userId], references: [id])
+
+  @@index([productId])
+  @@index([createdAt])
+  @@map("inventory_movements")
+}
+
+// ══════════════════════════════════════════════════════
+// MENSAJERÍA (WhatsApp + escalamiento a humano)
+// ══════════════════════════════════════════════════════
+
+enum ConversationStatus {
+  BOT
+  NEEDS_REVIEW
+  RESOLVED
+}
+
+model Conversation {
+  id            BigInt             @id @default(autoincrement())
+  uuid          String             @unique @default(uuid()) @db.Uuid
+  companyId     BigInt             @map("company_id")
+  customerId    BigInt             @map("customer_id")
+  channel       String             @default("whatsapp") @db.VarChar(20)
+  status        ConversationStatus @default(BOT)
+  lastMessageAt DateTime           @default(now()) @map("last_message_at")
+  createdAt     DateTime           @default(now()) @map("created_at")
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@index([companyId])
+  @@index([status])
+  @@index([companyId, status])
+  @@map("conversations")
+}
+
+enum MessageSender {
+  CUSTOMER
+  BOT
+  AGENT
+}
+
+model Message {
+  id             BigInt        @id @default(autoincrement())
+  conversationId BigInt        @map("conversation_id")
+  sender         MessageSender
+  text           String        @db.Text
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([createdAt])
+  @@map("messages")
+}

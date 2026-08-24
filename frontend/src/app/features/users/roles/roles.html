@@ -1,0 +1,247 @@
+<div class="roles-page">
+
+  <!-- ══════════════════════════════════════
+     CABECERA
+  ══════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="header-left">
+      <div>
+        <nav class="breadcrumb">
+          <a routerLink="/settings" class="bc-link">Configuración</a>
+          <span>/</span>
+          <span class="bc-active">Roles y permisos</span>
+        </nav>
+        <h1>Roles y permisos</h1>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-save" (click)="openCreateModal()">
+        <span class="material-symbols-outlined">add</span>
+        Nuevo rol
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+     TABLA DE ROLES
+  ══════════════════════════════════════ -->
+  <div class="form-card">
+
+    <div class="card-header">
+      <span class="material-symbols-outlined card-icon" style="color: var(--color-primary);">
+        admin_panel_settings
+      </span>
+      <h2 class="card-title">Roles del sistema</h2>
+      <span class="roles-count-badge">{{ roles().length }} roles</span>
+    </div>
+
+    @if (isLoading()) {
+    <div class="empty-state">
+      <span class="material-symbols-outlined empty-icon">progress_activity</span>
+      <p class="empty-title">Cargando roles...</p>
+    </div>
+    } @else {
+    <div class="roles-table-wrap">
+      <table class="roles-table">
+        <thead>
+          <tr>
+            <th>Rol</th>
+            <th>Descripción</th>
+            <th class="th-center">Permisos</th>
+            <th class="th-center">Usuarios</th>
+            <th class="th-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (role of roles(); track role.uuid) {
+          <tr class="role-row" [class.role-row-system]="role.isSystem">
+            <td>
+              <div class="role-name-cell">
+                <div class="role-avatar" [style.background]="role.color + '18'"
+                  [style.color]="role.color">
+                  <span class="material-symbols-outlined">{{ role.icon }}</span>
+                </div>
+                <div>
+                  <span class="role-name">{{ role.name }}</span>
+                  @if (role.isSystem) {
+                  <span class="system-badge">Sistema</span>
+                  }
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="role-desc">{{ role.description || '—' }}</span>
+            </td>
+            <td class="td-center">
+              <span class="perms-badge">
+                <span class="material-symbols-outlined" style="font-size:13px;">lock</span>
+                {{ role.permissionCount === -1 ? 'Todos' : role.permissionCount }}
+              </span>
+            </td>
+            <td class="td-center">
+              <span class="perms-badge">{{ role.userCount }}</span>
+            </td>
+            <td class="td-center">
+              <div class="action-btns">
+                @if (!role.isSystem) {
+                <button type="button" class="action-btn action-btn-edit"
+                  (click)="openEditModal(role)" title="Editar rol">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button type="button" class="action-btn action-btn-delete"
+                  (click)="confirmDelete(role)" title="Eliminar rol">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+                } @else {
+                <span class="role-na">No editable</span>
+                }
+              </div>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    }
+
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+   MODAL CREAR / EDITAR ROL
+══════════════════════════════════════ -->
+@if (showModal()) {
+<div class="modal-backdrop" (click)="onBackdropClick($event)">
+  <div class="modal-box modal-lg" role="dialog" aria-modal="true">
+
+    <!-- Header -->
+    <div class="modal-header">
+      <div class="modal-title-group">
+        <span class="material-symbols-outlined modal-icon">
+          {{ editingRoleUuid() ? 'edit' : 'add_moderator' }}
+        </span>
+        <div>
+          <h2>{{ editingRoleUuid() ? 'Editar rol' : 'Nuevo rol' }}</h2>
+          <p>{{ editingRoleUuid() ? 'Modifica los permisos del rol' : 'Define el nombre y los permisos del nuevo rol' }}</p>
+        </div>
+      </div>
+      <button type="button" class="modal-close-btn" (click)="closeModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    @if (isLoadingDetail()) {
+    <div class="modal-body">
+      <p>Cargando detalle del rol...</p>
+    </div>
+    } @else {
+
+    <!-- Body -->
+    <div class="modal-body">
+
+      <!-- Nombre y descripción -->
+      <div class="modal-fields-row">
+        <div class="field-wrap">
+          <label class="field-label">
+            Nombre del rol <span class="required">*</span>
+          </label>
+          <input type="text" [(ngModel)]="form.name"
+            placeholder="Ej. Supervisor de tienda"
+            class="field-input" [class.field-error]="errors.name" />
+          @if (errors.name) {
+          <p class="error-msg">
+            <span class="material-symbols-outlined" style="font-size:14px;">error</span>
+            {{ errors.name }}
+          </p>
+          }
+        </div>
+
+        <div class="field-wrap">
+          <label class="field-label">Descripción <span class="optional">(opcional)</span></label>
+          <input type="text" [(ngModel)]="form.description"
+            placeholder="Breve descripción del rol..."
+            class="field-input" />
+        </div>
+      </div>
+
+      <!-- Permisos -->
+      <div class="perms-section">
+        <div class="perms-section-header">
+          <span class="material-symbols-outlined" style="font-size:18px; color:#6366f1;">
+            security
+          </span>
+          <span class="perms-section-title">Permisos del rol</span>
+          <span class="perms-count-live">
+            {{ countFormPermissions() }} permisos seleccionados
+          </span>
+        </div>
+
+        <!-- Selector rápido -->
+        <div class="quick-select-row">
+          <button type="button" class="qs-btn" (click)="selectAll()">
+            <span class="material-symbols-outlined">done_all</span>
+            Seleccionar todo
+          </button>
+          <button type="button" class="qs-btn" (click)="clearAll()">
+            <span class="material-symbols-outlined">remove_done</span>
+            Limpiar todo
+          </button>
+        </div>
+
+        <!-- Grupos de permisos (dinámicos, desde el backend) -->
+        <div class="perm-groups">
+
+          @for (group of permissionGroups(); track group.name) {
+          <div class="perm-group">
+            <div class="perm-group-header">
+              <span class="material-symbols-outlined perm-group-icon"
+                [style.color]="group.color">{{ group.icon }}</span>
+              <span class="perm-group-title">{{ group.label }}</span>
+              <div class="perm-group-actions">
+                <button type="button" class="pga-btn" (click)="toggleGroup(group.name, true)">
+                  Todo
+                </button>
+                <button type="button" class="pga-btn pga-btn-clear" (click)="toggleGroup(group.name, false)">
+                  Ninguno
+                </button>
+              </div>
+            </div>
+
+            <div class="perm-checks">
+              @for (perm of group.permissions; track perm.code) {
+              <label class="perm-check" [class.perm-check-active]="isChecked(perm.code)">
+                <input type="checkbox"
+                  [ngModel]="isChecked(perm.code)"
+                  (ngModelChange)="setPermission(perm.code, $event)" />
+                <span class="perm-check-icon material-symbols-outlined">{{ group.icon }}</span>
+                <span class="perm-check-label">{{ perm.name }}</span>
+              </label>
+              }
+            </div>
+          </div>
+          }
+
+        </div>
+      </div>
+
+    </div>
+    }
+
+    <!-- Footer -->
+    <div class="modal-footer">
+      <button type="button" class="btn-cancel" (click)="closeModal()">Cancelar</button>
+      <button type="button" class="btn-save" (click)="saveRole()" [disabled]="isSaving() || isLoadingDetail()">
+        @if (isSaving()) {
+        <span class="material-symbols-outlined spinning">progress_activity</span>
+        Guardando...
+        } @else {
+        <span class="material-symbols-outlined">save</span>
+        {{ editingRoleUuid() ? 'Guardar cambios' : 'Crear rol' }}
+        }
+      </button>
+    </div>
+
+  </div>
+</div>
+}
